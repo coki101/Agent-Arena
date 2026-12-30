@@ -57,6 +57,17 @@ const assert = (condition, message) => {
 
 const expectedTables = ['agents', 'system_events', 'system_metadata'];
 const expectedAgents = ['SCOUT', 'ORACLE', 'SENTINEL', 'MOMENTUM', 'CONTRARIAN'];
+const allowedStatuses = ['pending', 'active', 'disabled'];
+let originalScoutStatus;
+
+const restoreScoutStatus = () => {
+  if (originalScoutStatus && allowedStatuses.includes(originalScoutStatus)) {
+    query(
+      "UPDATE agents SET status = '" + originalScoutStatus + "' WHERE id = 'SCOUT';",
+    );
+    originalScoutStatus = undefined;
+  }
+};
 
 try {
   const tables = query(
@@ -77,20 +88,30 @@ try {
     'The D1 agent catalogue does not contain exactly the five expected agents.',
   );
 
+  const scoutBefore = agents.find((agent) => agent.id === 'SCOUT');
+  assert(
+    typeof scoutBefore?.status === 'string' && allowedStatuses.includes(scoutBefore.status),
+    'SCOUT has an unexpected status value.',
+  );
+  originalScoutStatus = scoutBefore.status;
+
   query("UPDATE agents SET status = 'active' WHERE id = 'SCOUT';");
   runSeed();
 
-  const scout = query("SELECT id, status FROM agents WHERE id = 'SCOUT';")[0];
-  assert(scout?.status === 'active', 'Re-running the seed overwrote the SCOUT status.');
+  const scoutAfterSeed = query("SELECT id, status FROM agents WHERE id = 'SCOUT';")[0];
+  assert(
+    scoutAfterSeed?.status === 'active',
+    'Re-running the seed overwrote the SCOUT status.',
+  );
 
-  query("UPDATE agents SET status = 'pending' WHERE id = 'SCOUT';");
+  restoreScoutStatus();
 
   process.stdout.write(
     'D1 local verification passed: 3 tables, 5 unique agents, basic query, idempotent seed.\n',
   );
 } catch (error) {
   try {
-    query("UPDATE agents SET status = 'pending' WHERE id = 'SCOUT';");
+    restoreScoutStatus();
   } catch {
     // Preserve the original verification error if the local database is unavailable.
   }
