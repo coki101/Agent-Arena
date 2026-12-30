@@ -1,8 +1,6 @@
 -- Agent Arena Phase 0: minimal operational schema.
 -- Timestamps are UTC ISO-8601 strings.
 
-PRAGMA foreign_keys = ON;
-
 CREATE TABLE IF NOT EXISTS system_metadata (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   key TEXT NOT NULL UNIQUE,

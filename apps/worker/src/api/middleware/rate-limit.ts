@@ -10,6 +10,7 @@ interface RateWindow {
 const windows = new Map<string, RateWindow>();
 const LIMIT = 120;
 const WINDOW_MS = 60_000;
+const MAX_TRACKED_ADDRESSES = 2_000;
 
 export const publicRateLimit: MiddlewareHandler<WorkerEnv> = async (c, next) => {
   const now = Date.now();
@@ -25,9 +26,14 @@ export const publicRateLimit: MiddlewareHandler<WorkerEnv> = async (c, next) => 
     current.count += 1;
   }
 
-  if (windows.size > 2_000) {
+  if (windows.size > MAX_TRACKED_ADDRESSES) {
     for (const [key, value] of windows) {
       if (value.expiresAt <= now) windows.delete(key);
+    }
+
+    if (windows.size > MAX_TRACKED_ADDRESSES) {
+      const oldestAddress = windows.keys().next().value;
+      if (oldestAddress) windows.delete(oldestAddress);
     }
   }
 
