@@ -2,8 +2,8 @@
 
 ## Requirements
 
-- Node.js 22.12+
-- npm 10+
+- Node.js 22.23.4 (pinned by .nvmrc)
+- npm 10.9.2 (pinned through packageManager in package.json)
 - Git
 - Wrangler is installed through the root workspace dependencies.
 
@@ -65,6 +65,7 @@ The Vite server proxies /api requests to the local Worker. Local D1 state is man
 | npm run db:migrate:local | Apply local D1 migrations |
 | npm run db:migrate:remote | Apply remote D1 migrations |
 | npm run db:status | List local unapplied migrations |
+| npm run db:status:remote | List remote unapplied migrations |
 | npm run db:seed:local | Run the idempotent local agent seed |
 | npm run db:seed:remote | Run the idempotent remote agent seed |
 | npm run db:verify:local | Verify all five catalogue rows exist in local D1 |

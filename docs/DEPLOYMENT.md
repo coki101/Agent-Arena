@@ -77,9 +77,9 @@ In the Cloudflare Dashboard:
 5. Set the root directory to / (repository root). The root is needed because npm Workspaces and packages/shared are at the repository root.
 6. Set the build command to: npm ci && npm run typecheck && npm test
 7. Set the deploy command to: npx wrangler deploy --config apps/worker/wrangler.toml
-8. Ensure the Wrangler config path is the repository-root-relative path shown above. Save and run a build.
+8. Ensure Node.js uses the version pinned in the repository's .nvmrc and the Wrangler config path is the repository-root-relative path shown above. Save and run a build.
 
-Workers Builds uses the Wrangler version declared in the root package.json. It runs the build command first and then the deploy command. Do not put wrangler deploy in the build command, or the Worker may deploy twice.
+Workers Builds uses the Wrangler version set in the root package.json. It runs the build command first and then the deploy command. Do not put wrangler deploy in the build command, or the Worker may deploy twice.
 
 Use only the main branch for production. Disable preview builds initially if preview-specific D1 bindings and variables have not been configured.
 
@@ -93,8 +93,9 @@ In the Cloudflare Dashboard:
 4. Set the root directory to / (repository root).
 5. Set the build command to: npm ci && npm run build:web
 6. Set the build output directory to: apps/web/dist
-7. Set the build environment variable VITE_API_BASE_URL to the Worker HTTPS origin from the previous step.
-8. Save and deploy.
+7. Set Node.js to the version pinned in the repository's .nvmrc.
+8. Set the build environment variable VITE_API_BASE_URL to the Worker HTTPS origin from the previous step.
+9. Save and deploy.
 
 The Pages build installs npm workspace dependencies from the repository root. Do not set apps/web as the root directory, because that would hide the shared workspace and root dependency configuration.
 

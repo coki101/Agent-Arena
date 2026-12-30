@@ -32,7 +32,7 @@ The UI explicitly marks market ingestion, agent execution, and scoring as not im
 
 ## Quick start
 
-Requirements: Node.js 22.12+ and npm 10+.
+Requirements: Node.js 22.23.4 (pinned in .nvmrc) and npm 10.9.2.
 
 1. Clone the repository and install dependencies with npm install once. This generates the npm lockfile; commit it to the repository. After it exists, use npm ci for reproducible clean installs.
 2. Copy .env.example to .env for frontend build-time settings. For Wrangler local Worker overrides, use apps/worker/.dev.vars (never commit it).
