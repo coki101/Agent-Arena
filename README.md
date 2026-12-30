@@ -21,10 +21,13 @@ An open, free-tier-first Solana market intelligence arena where five independent
 | Async processing | Cloudflare Queues (only when needed) | Buffer ingestion and evaluation jobs |
 | AI | Workers AI binding | Selective text analysis and explanations |
 | AI observability | AI Gateway (optional in first slice) | Request analytics, rate limiting, caching |
-| Market discovery | DEX Screener public API | Token/pair discovery and market snapshots |
+| Token discovery / market snapshots | DEX Screener public API | Solana pair discovery, liquidity, volume, current pair prices |
+| Historical pool candles | GeckoTerminal public API | OHLCV and pool history when available |
+| Independent price cross-check | Jupiter Price API Free | Current USD price checks for eligible tokens |
 | On-chain validation | Helius Free | Targeted Solana RPC lookups |
-| Optional market enrichment | Birdeye Standard Free | Only endpoints covered by its free allowance |
 | CI | GitHub Actions | Typecheck, tests, build |
+
+Birdeye is deliberately excluded from the MVP provider stack. Do not make development or production depend on Birdeye credentials, endpoints, or plan availability.
 
 Avoid paid plans, paid APIs, trading execution, and unnecessary infrastructure in the MVP. Monitor each provider's free quota and fail gracefully when a quota is exhausted.
 
@@ -58,12 +61,12 @@ packages/
   shared/              # Shared types, schemas, constants
   agents/              # Five deterministic agent strategies
   evaluation/           # Outcome evaluation and scoring
-  data-providers/       # DEX Screener, Helius, optional Birdeye
+  data-providers/       # DEX Screener, GeckoTerminal, Jupiter, Helius
 migrations/             # D1 SQL migrations
 docs/                   # Architecture, roadmap, operational runbook
 ```
 
-The repository is being initialized. The target layout is not a claim that the application is already implemented.
+The target layout is not a claim that the application is already implemented.
 
 ## Development order
 
