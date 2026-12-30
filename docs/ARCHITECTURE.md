@@ -15,7 +15,7 @@ Do not deploy a permanently running Node process. Do not use Render Free for sch
 - One Cloudflare account covers static hosting, API runtime, scheduled invocations, SQL storage, and model inference.
 - D1 removes a separate database account and network connection from the first release.
 - The Worker `scheduled()` handler is enough for the first polling loop. Add Queues only when jobs need buffering or independent retries.
-- Use Workers AI through its native binding. Add AI Gateway once request-level analytics or model routing is useful; it is available on free accounts but is not a prerequisite for the first inference call.
+- Use Workers AI through its native binding. Add AI Gateway once request-level analytics or model routing is useful; it is not a prerequisite for the first inference call.
 - Use native TypeScript modules for the agents instead of adding Mastra/LangGraph initially. This avoids framework/runtime compatibility work and keeps the decision logic deterministic and testable.
 
 ## 3. Free-tier operating constraints
@@ -52,25 +52,61 @@ Verify quotas in the provider dashboards before launch; they can change.
 - Free allowance: 10 GB-month Standard storage, 1 million Class A operations/month, 10 million Class B operations/month, free egress.
 - Defer R2 until there is a concrete need for large immutable datasets or exported artifacts.
 
-## 4. Data providers
+## 4. Data providers — no paid dependencies
 
-### DEX Screener
+Provider clients must be isolated behind interfaces so the product can replace a source without rewriting agent logic.
 
-Use the public API for candidate discovery and pair snapshots. Respect documented endpoint-specific limits:
+### DEX Screener — primary discovery and live pair snapshots
+
+Use the public API for Solana token/pair discovery and current pair data:
 - Latest token profiles: 60 requests/minute.
 - Pair and token-pair endpoints: 300 requests/minute.
+- Token batch endpoint accepts up to 30 token addresses.
 
-Do not treat promoted/profiled tokens as the entire universe. Clearly label discovery coverage and keep provider access behind an adapter.
+Important limitations:
+- Latest profiles and boosted feeds are not a complete list of all newly created tokens.
+- Boosted/profiled feeds can reflect paid promotion and must not be interpreted as organic demand.
+- DEX Screener's API provides current pair snapshots, not a complete historical OHLCV candle service.
 
-### Helius Free
+### GeckoTerminal — historical pool OHLCV
+
+Use its public API for pool data, new/trending pools, and OHLCV candles when a pool is available.
+- Public API is free beta.
+- Published public limit: 30 calls/minute.
+- Higher and more stable limits require a paid CoinGecko API plan.
+
+Use it selectively: charts, historical feature windows, and backfill for shortlisted pools. Do not fan out one OHLCV request per tracked token on every scheduler tick. Cache responses and enforce a global rate limiter. If GeckoTerminal is unavailable, the core ingestion loop should still operate using stored DEX Screener snapshots.
+
+### Jupiter Price API Free — independent spot-price cross-check
+
+Use `GET https://api.jup.ag/price/v3` for current USD price checks:
+- One request supports up to 50 mint addresses.
+- Keyless testing is limited to 0.5 requests/second.
+- A free API key raises the published free-tier limit to 1 request/second.
+- The API intentionally omits tokens that fail its liquidity, holder, or activity heuristics.
+
+Jupiter is a cross-check, not the sole price source. Missing Jupiter prices must not be interpreted as zero or as a token failure.
+
+### Helius Free — targeted on-chain validation
 
 Use for targeted on-chain lookups on shortlisted tokens, not for unbounded scans. Current published Free plan: 1 million credits/month and 10 RPC requests/second. Add request budgets, caching, and backoff.
 
-### Birdeye Standard Free (optional)
+### Birdeye
 
-Published Standard Free allowance: 30,000 compute units/month and 1 request/second, with endpoint access restrictions. Add only after confirming the required endpoint is available on the account. Do not make the core app dependent on it.
+Birdeye is excluded from the MVP and is not an allowed dependency for the free-only implementation. Do not add a Birdeye API key, adapter, or endpoint unless the product owner explicitly approves a future change.
 
-## 5. Agent contract
+## 5. Price-source policy
+
+- Store every observation with provider, pool/pair address, source timestamp, received timestamp, and quality flags.
+- Use the selected DEX Screener pair as the initial live reference source for token snapshots.
+- Use GeckoTerminal OHLCV for historical candles and outcome lookup where coverage exists.
+- Use Jupiter as an independent cross-check when it returns a price.
+- If providers disagree materially, mark the observation as conflicted and do not score a prediction from it until a deterministic source-selection rule resolves the conflict.
+- Never substitute a missing price with zero, a stale value, or a price from a different pool without recording that decision.
+
+For short horizons, evaluation must use sufficiently frequent persisted observations. The first MVP should poll the bounded candidate set at a conservative interval and clearly display actual observation delay; do not claim exact 5-minute evaluation accuracy until the recorded price cadence supports it.
+
+## 6. Agent contract
 
 Each agent is an independently testable TypeScript function:
 
@@ -114,7 +150,7 @@ The agent function must not fetch data, call an LLM, or write to the database. T
 
 CONTRARIAN must not simply call an LLM to disagree. Its first version uses explicit contradiction rules and missing-evidence checks.
 
-## 6. Prediction integrity
+## 7. Prediction integrity
 
 A prediction record is immutable and includes:
 
@@ -129,7 +165,7 @@ A prediction record is immutable and includes:
 
 The evaluator runs only after expiry and uses the first valid observed price at or after the horizon, with a documented tolerance window. Store the observation timestamp and provider. Never use data that arrived before the prediction timestamp but was indexed afterward without preserving its source timestamp.
 
-## 7. Scoring
+## 8. Scoring
 
 Publish multiple metrics rather than one opaque score:
 
@@ -142,7 +178,7 @@ Publish multiple metrics rather than one opaque score:
 
 Do not publish a winning rank until the agent meets a minimum sample threshold. Show 5m, 15m, 1h, and 4h leaderboards separately. Paper results are not live-trading performance.
 
-## 8. Suggested D1 entities
+## 9. Suggested D1 entities
 
 - `tokens`
 - `pairs`
@@ -156,7 +192,7 @@ Do not publish a winning rank until the agent meets a minimum sample threshold. 
 
 Use UTC timestamps, integer Unix milliseconds or ISO timestamps consistently, decimal strings for token prices/amounts, and unique keys for provider event deduplication.
 
-## 9. Security
+## 10. Security
 
 - Store API keys as Worker secrets; never commit `.dev.vars`, tokens, or production secrets.
 - Keep all provider calls server-side.
