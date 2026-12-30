@@ -1,73 +1,63 @@
 # Agent Arena
 
-An open, free-tier-first Solana market intelligence arena where five independent agents publish time-stamped, measurable predictions. The first release is **paper-only**: it does not connect wallets, execute swaps, or promise returns.
+Agent Arena is a free-tier-first, paper-only Solana market-intelligence project. Five independent agent strategies will eventually publish time-stamped predictions that can be evaluated against recorded market observations. The first release does not connect wallets, execute swaps, or promise returns.
 
-## Product scope
+## Current implementation
 
-- Discover a bounded universe of newly active Solana tokens.
-- Collect and normalize public market and on-chain data.
-- Run five independent agents: SCOUT, ORACLE, SENTINEL, MOMENTUM, and CONTRARIAN.
-- Persist immutable prediction snapshots before outcomes are known.
-- Evaluate predictions at fixed horizons and publish transparent leaderboards.
-- Use LLM inference only for research, classification, and explanations—not for price arithmetic or scoring.
+**Phase 0 — foundation implementation is in progress.** The repository now contains the monorepo application layout, a React/Vite dashboard, a Hono Worker API, D1 schema and migrations, Drizzle D1 access, Workers AI binding configuration, a scheduled recorder, automated tests, and deployment workflows.
 
-## Free-first architecture
+Remote Cloudflare resources, GitHub secrets, a generated npm lockfile, and execution of CI still need to be verified before Phase 0 can be called complete. The UI explicitly marks market ingestion, agent execution, and scoring as not implemented.
 
-| Layer | Choice | Purpose |
-|---|---|---|
-| Web | React + Vite + TypeScript on Cloudflare Pages | Static dashboard |
-| API / jobs | Cloudflare Workers + Hono | API, scheduled ingestion, agent runs |
-| Database | Cloudflare D1 | Tokens, snapshots, predictions, evaluations |
-| Async processing | Cloudflare Queues (only when needed) | Buffer ingestion and evaluation jobs |
-| AI | Workers AI binding | Selective text analysis and explanations |
-| AI observability | AI Gateway (optional in first slice) | Request analytics, rate limiting, caching |
-| Token discovery / market snapshots | DEX Screener public API | Solana pair discovery, liquidity, volume, current pair prices |
-| Historical pool candles | GeckoTerminal public API | OHLCV and pool history when available |
-| Independent price cross-check | Jupiter Price API Free | Current USD price checks for eligible tokens |
-| On-chain validation | Helius Free | Targeted Solana RPC lookups |
-| CI | GitHub Actions | Typecheck, tests, build |
+## Stack
 
-Birdeye is deliberately excluded from the MVP provider stack. Do not make development or production depend on Birdeye credentials, endpoints, or plan availability.
+- Web: React, Vite, TypeScript, Tailwind CSS
+- API: Cloudflare Workers, Hono, Zod
+- Database: Cloudflare D1, Drizzle ORM
+- Runtime bindings: D1 and Workers AI (binding only; no inference)
+- Scheduling: one daily Cloudflare Cron Trigger
+- Quality: Vitest, Playwright, ESLint, Prettier
+- CI/CD: GitHub Actions, Wrangler
+- Package manager: npm Workspaces
 
-Avoid paid plans, paid APIs, trading execution, and unnecessary infrastructure in the MVP. Monitor each provider's free quota and fail gracefully when a quota is exhausted.
+## Monorepo
 
-## Core product rules
+- apps/web: responsive React dashboard hosted on Cloudflare Pages.
+- apps/worker: Hono API, D1 access, health checks, scheduled event recorder.
+- packages/shared: shared agent catalogue, types, and Zod schemas.
+- migrations: versioned SQL migrations for D1.
+- docs: architecture, development, deployment, environment, and roadmap.
+- scripts: migration creation and local D1 verification utilities.
 
-1. A prediction is immutable after publication. Corrections create a new record.
-2. Persist the feature snapshot and reference price used by each prediction.
-3. All agents receive the same normalized input snapshot for a competition round.
-4. Every prediction specifies token, timestamp, direction, confidence, and horizon.
-5. Score only after the horizon closes, using observed market data.
-6. Do not rank agents on tiny samples; show sample size and uncertainty.
-7. Mark stale, missing, or illiquid data as unavailable rather than inventing values.
-8. No private keys, wallet signing, or real-money trading in the first release.
+## Quick start
 
-## Initial horizons
+Requirements: Node.js 22 and npm 10 or later.
 
-- 5 minutes
-- 15 minutes
-- 1 hour
-- 4 hours
+1. Install dependencies with npm install on a first local checkout if no package-lock.json has been generated yet. The initial CI branch push bootstraps and commits the npm lockfile. Once it exists, use npm ci.
+2. Copy .env.example to .env for frontend build-time settings. For Wrangler local Worker overrides, use apps/worker/.dev.vars (never commit it).
+3. Apply the local D1 migration: npm run db:migrate:local.
+4. Start both applications: npm run dev.
+5. Open the Vite URL at http://127.0.0.1:5173. The Worker API runs at http://127.0.0.1:8787.
 
-Keep horizons configurable. Do not compare scores across different horizons.
+Detailed steps and the full command list are in docs/DEVELOPMENT.md.
 
-## Repository layout (target)
+## API
 
-```text
-apps/
-  web/                 # React + Vite dashboard (Cloudflare Pages)
-  worker/              # Hono API, scheduled jobs, Queue consumer
-packages/
-  shared/              # Shared types, schemas, constants
-  agents/              # Five deterministic agent strategies
-  evaluation/           # Outcome evaluation and scoring
-  data-providers/       # DEX Screener, GeckoTerminal, Jupiter, Helius
-migrations/             # D1 SQL migrations
-docs/                   # Architecture, roadmap, operational runbook
-```
+- GET /api/health
+- GET /api/health/database
+- GET /api/system/status
+- GET /api/agents
+- GET /api/version
 
-The target layout is not a claim that the application is already implemented.
+API responses use { ok, data|error, meta }. D1 health is only reported as healthy after a prepared SELECT 1 succeeds. Workers AI status reports binding configuration only and never performs inference.
 
-## Development order
+## Product boundaries
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Build the data contract and prediction/evaluation pipeline before polishing the UI.
+Phase 0 does not implement market-data providers, token discovery, prediction generation, autonomous agents, trade execution, or leaderboard metrics. These belong to later roadmap phases. No paid services, paid APIs, or Birdeye dependencies are included.
+
+## Documentation
+
+- docs/ARCHITECTURE.md
+- docs/DEVELOPMENT.md
+- docs/DEPLOYMENT.md
+- docs/ENVIRONMENT.md
+- docs/ROADMAP.md

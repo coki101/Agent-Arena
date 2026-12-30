@@ -5,6 +5,7 @@ The objective is a usable, measurable MVP with the shortest path to real data—
 ## Definition of MVP complete
 
 A user can open the dashboard and:
+
 1. See current Solana token candidates and data freshness.
 2. Open a token and inspect its normalized market snapshot.
 3. See predictions made by all five agents.
@@ -14,15 +15,23 @@ A user can open the dashboard and:
 
 No wallet connection or real trading is required.
 
-## Phase 0 — Repository and deployment foundation
+## Phase 0 — Foundation
 
-- [ ] Create the workspace and application folders.
-- [ ] Add TypeScript, linting, formatting, and shared configuration.
-- [ ] Create Cloudflare Pages project for the static web app.
-- [ ] Create the Cloudflare Worker and D1 database.
-- [ ] Configure GitHub Actions for typecheck, tests, and build.
-- [ ] Add environment variable documentation and safe local development.
-- [ ] Add a deployment smoke test.
+**Implementation status: code staged in phase-0-foundation; validation and Cloudflare deployment remain pending.**
+
+- [x] Establish npm Workspaces and frontend/backend/shared separation.
+- [x] Add React/Vite/TypeScript frontend and the five route shells.
+- [x] Add Hono API, health checks, system status, agent catalogue, and version endpoint.
+- [x] Add D1 SQL schema, idempotent seed, and migration scripts.
+- [x] Add Drizzle D1 runtime adapter and typed schema.
+- [x] Prepare Workers AI binding without inference.
+- [x] Prepare daily idempotent Cron Trigger recorder.
+- [x] Add GitHub Actions CI and main-only production deployment workflow.
+- [x] Add Vitest and Playwright test suites.
+- [ ] Verify npm ci from a clean checkout after the initial lockfile bootstrap.
+- [ ] Run lint, typecheck, unit tests, D1 migration checks, browser tests, and production builds successfully.
+- [ ] Create Cloudflare resources, configure repository secrets, and verify Worker + Pages deployment.
+- [ ] Verify public API endpoints against production.
 
 Exit criteria: clean install, local development and both deployments work; no paid services are required.
 
@@ -31,10 +40,10 @@ Exit criteria: clean install, local development and both deployments work; no pa
 - [ ] Implement DEX Screener adapter for discovery and live pair snapshots.
 - [ ] Use DEX Screener token batches (up to 30 mints per request) for bounded candidate refreshes.
 - [ ] Implement GeckoTerminal adapter for selected-pool OHLCV and historical candles.
-- [ ] Implement Jupiter Price V3 adapter for optional independent price checks.
+- [ ] Use Jupiter Price API Free for optional independent price checks.
 - [ ] Implement provider cache, deduplication, global rate limiters, retry/backoff, and stale/conflicted-data flags.
 - [ ] Persist source timestamp, received timestamp, provider, pair address, and normalized market snapshots in D1.
-- [ ] Add Helius adapter for targeted risk checks on shortlisted candidates.
+- [ ] Add targeted on-chain validation only for shortlisted candidates if a free Helius allowance is available.
 - [ ] Record provider usage and failures.
 - [ ] Do not add Birdeye to the MVP.
 
@@ -60,7 +69,7 @@ Exit criteria: all five agents can process the same frozen snapshot and return v
 - [ ] Save reference prices and input snapshot hashes at publication time.
 - [ ] Evaluate only after horizon expiry using persisted observations with recorded source and timestamps.
 - [ ] Handle missing/stale/conflicted prices, liquidity filters, and time-window tolerance.
-- [ ] Calculate direction accuracy, forward return, Brier score, adverse excursion, and sample count.
+- [ ] Calculate directional accuracy, forward return, Brier score, adverse excursion, and sample count.
 - [ ] Build separate leaderboards by horizon.
 - [ ] Add a minimum sample threshold and "not enough data" state.
 - [ ] Do not claim exact 5-minute scoring until the observed sampling cadence supports it.
@@ -81,11 +90,10 @@ Exit criteria: all MVP flows work on desktop and mobile against live persisted d
 
 ## Phase 5 — Controlled AI enrichment
 
-- [ ] Connect Workers AI using a free-tier model verified in the account catalog.
+- [ ] Verify a free-tier Workers AI model in the account catalog.
 - [ ] Add LLM only for contextual research, narrative classification, and concise explanations.
 - [ ] Strictly validate structured model output.
 - [ ] Add per-task inference budgets and daily Neurons guard.
-- [ ] Add AI Gateway analytics/caching/rate limiting if useful.
 - [ ] Ensure core predictions continue if AI is unavailable or quota is exhausted.
 
 Exit criteria: LLM enriches the product but cannot block ingestion, deterministic signals, prediction recording, or evaluation.
@@ -100,16 +108,3 @@ Exit criteria: LLM enriches the product but cannot block ingestion, deterministi
 - [ ] Publish paper-only disclaimer.
 
 Exit criteria: stable free-tier operation with visible freshness, failures, and quota usage.
-
-## Fastest implementation order
-
-Build in this order:
-1. Phase 0 foundation.
-2. Thin vertical slice: DEX Screener → one token → one persisted snapshot → one dummy prediction → one evaluation.
-3. Add GeckoTerminal candles and Jupiter cross-checks for the selected token.
-4. Add all five agents using the same stable contract.
-5. Add leaderboard and token detail UI.
-6. Add Helius risk enrichment.
-7. Add Workers AI explanations last.
-
-Do not build five AI chatbots, multi-agent debate loops, real trading, wallet management, R2 archives, or complex streaming before the prediction/evaluation loop is proven.

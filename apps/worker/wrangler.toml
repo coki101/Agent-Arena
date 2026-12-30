@@ -1,0 +1,21 @@
+name = "agent-arena-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+APP_ENV = "production"
+APP_VERSION = "0.1.0"
+ALLOWED_ORIGINS = "https://agent-arena.pages.dev"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "agent-arena-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "../../migrations"
+
+[ai]
+binding = "AI"
+
+[triggers]
+crons = ["0 3 * * *"]
