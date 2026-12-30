@@ -28,13 +28,15 @@ Exit criteria: clean install, local development and both deployments work; no pa
 
 ## Phase 1 — Data ingestion
 
-- [ ] Implement DEX Screener adapter.
-- [ ] Discover candidates using supported Solana endpoints.
-- [ ] Normalize token, pair, price, liquidity, volume, transaction count, price changes, and pair age.
-- [ ] Implement provider cache, deduplication, rate limiter, retry/backoff, and stale-data flags.
-- [ ] Persist market snapshots in D1.
+- [ ] Implement DEX Screener adapter for discovery and live pair snapshots.
+- [ ] Use DEX Screener token batches (up to 30 mints per request) for bounded candidate refreshes.
+- [ ] Implement GeckoTerminal adapter for selected-pool OHLCV and historical candles.
+- [ ] Implement Jupiter Price V3 adapter for optional independent price checks.
+- [ ] Implement provider cache, deduplication, global rate limiters, retry/backoff, and stale/conflicted-data flags.
+- [ ] Persist source timestamp, received timestamp, provider, pair address, and normalized market snapshots in D1.
 - [ ] Add Helius adapter for targeted risk checks on shortlisted candidates.
 - [ ] Record provider usage and failures.
+- [ ] Do not add Birdeye to the MVP.
 
 Exit criteria: the dashboard/API can serve a bounded, fresh candidate list and the system records usable snapshots without exceeding free quotas.
 
@@ -56,11 +58,12 @@ Exit criteria: all five agents can process the same frozen snapshot and return v
 
 - [ ] Publish immutable predictions for 5m, 15m, 1h, and 4h horizons.
 - [ ] Save reference prices and input snapshot hashes at publication time.
-- [ ] Evaluate only after horizon expiry.
-- [ ] Handle missing/stale prices, liquidity filters, and time-window tolerance.
+- [ ] Evaluate only after horizon expiry using persisted observations with recorded source and timestamps.
+- [ ] Handle missing/stale/conflicted prices, liquidity filters, and time-window tolerance.
 - [ ] Calculate direction accuracy, forward return, Brier score, adverse excursion, and sample count.
 - [ ] Build separate leaderboards by horizon.
 - [ ] Add a minimum sample threshold and "not enough data" state.
+- [ ] Do not claim exact 5-minute scoring until the observed sampling cadence supports it.
 
 Exit criteria: predictions cannot be silently edited and every displayed outcome can be traced to an observation.
 
@@ -102,10 +105,11 @@ Exit criteria: stable free-tier operation with visible freshness, failures, and 
 
 Build in this order:
 1. Phase 0 foundation.
-2. Thin vertical slice: one provider → one token → one snapshot → one dummy prediction → one evaluation.
-3. Add all five agents using the same stable contract.
-4. Add leaderboard and token detail UI.
-5. Add Helius risk enrichment.
-6. Add Workers AI explanations last.
+2. Thin vertical slice: DEX Screener → one token → one persisted snapshot → one dummy prediction → one evaluation.
+3. Add GeckoTerminal candles and Jupiter cross-checks for the selected token.
+4. Add all five agents using the same stable contract.
+5. Add leaderboard and token detail UI.
+6. Add Helius risk enrichment.
+7. Add Workers AI explanations last.
 
 Do not build five AI chatbots, multi-agent debate loops, real trading, wallet management, R2 archives, or complex streaming before the prediction/evaluation loop is proven.
