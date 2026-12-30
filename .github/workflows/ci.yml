@@ -53,6 +53,9 @@ jobs:
       - name: Apply local D1 migrations
         run: npm run db:migrate:local
 
+      - name: Run idempotent local agent seed
+        run: npm run db:seed:local
+
       - name: Verify D1 schema and seed
         run: npm run db:verify:local
 

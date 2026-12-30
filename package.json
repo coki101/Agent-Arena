@@ -26,8 +26,8 @@
     "db:migrate:local": "wrangler d1 migrations apply agent-arena-db --local --config apps/worker/wrangler.toml",
     "db:migrate:remote": "wrangler d1 migrations apply agent-arena-db --remote --config apps/worker/wrangler.toml",
     "db:status": "wrangler d1 migrations list agent-arena-db --local --config apps/worker/wrangler.toml",
-    "db:seed:local": "wrangler d1 execute agent-arena-db --local --file=migrations/seed.sql --config apps/worker/wrangler.toml",
-    "db:seed:remote": "wrangler d1 execute agent-arena-db --remote --file=migrations/seed.sql --config apps/worker/wrangler.toml",
+    "db:seed:local": "wrangler d1 execute agent-arena-db --local --file=scripts/seed.sql --config apps/worker/wrangler.toml",
+    "db:seed:remote": "wrangler d1 execute agent-arena-db --remote --file=scripts/seed.sql --config apps/worker/wrangler.toml",
     "db:verify:local": "node scripts/verify-db.mjs"
   },
   "dependencies": {
