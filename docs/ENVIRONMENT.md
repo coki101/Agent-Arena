@@ -4,11 +4,11 @@
 
 | Variable | Required | Purpose |
 |---|---:|---|
-| VITE_API_BASE_URL | Production: yes | Absolute Worker origin, e.g. https://agent-arena-api.<account-subdomain>.workers.dev. Empty locally uses Vite's /api proxy. |
+| VITE_API_BASE_URL | Production: yes | HTTPS origin of the Worker API, e.g. https://agent-arena-api.<your-subdomain>.workers.dev. Empty locally uses the Vite /api proxy. |
 
-Vite variables are embedded into the frontend bundle at build time. Never place secrets in VITE_* variables.
+Vite variables are embedded into the frontend bundle at build time. Never place secrets in VITE_* variables. Configure VITE_API_BASE_URL in Cloudflare Pages → Settings → Environment variables → Production.
 
-## Worker variables
+## Worker variables and bindings
 
 Configured in apps/worker/wrangler.toml:
 
@@ -30,30 +30,34 @@ ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 
 Do not commit .dev.vars. It is covered by .gitignore.
 
-## GitHub Actions secrets
+## Cloudflare native Git builds
 
-Configure these secrets in repository Settings → Secrets and variables → Actions:
+No GitHub Actions secrets or workflows are used.
 
-| Secret | Purpose |
-|---|---|
-| CLOUDFLARE_API_TOKEN | Token used by Wrangler for D1, Worker, and Pages deployment |
-| CLOUDFLARE_ACCOUNT_ID | Cloudflare account identifier |
-| CLOUDFLARE_DATABASE_ID | ID of the created agent-arena-db D1 database |
-| CLOUDFLARE_PAGES_PROJECT_NAME | Existing Cloudflare Pages project name |
-| VITE_API_BASE_URL | Public origin of the deployed Worker API |
+For Pages Git integration, configure VITE_API_BASE_URL as a build environment variable in the Pages project.
 
-The deploy workflow only runs on main. If any required secret is absent, it reports the missing names and skips production changes.
+For Workers Builds, the default Cloudflare-managed build authentication can be used when connecting the Worker from the Cloudflare dashboard. The build integration needs to read the repository and deploy the Worker into the selected account. Keep runtime configuration in wrangler.toml and Cloudflare Worker Variables & Secrets; build variables are not runtime bindings.
 
-## Cloudflare API token permissions
+## Local manual deployment
 
-Create a scoped token for the target account. The deployment workflow needs:
+Use Wrangler's interactive login:
+
+~~~sh
+npx wrangler login
+~~~
+
+For non-interactive local deployment, Wrangler can also read CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID from the shell environment. Do not store these in tracked files.
+
+## Cloudflare API token permissions (manual deploy only)
+
+For a manually supplied token, scope it to the one Cloudflare account and grant only the needed permissions:
 
 - Account → Workers Scripts: Edit
 - Account → D1: Edit
-- Account → Cloudflare Pages: Edit
-- Account → Account Settings: Read (for account-scoped tooling where required)
+- Account → Cloudflare Pages: Edit (only if manually deploying Pages)
+- Account → Account Settings: Read if required by the account-scoped tooling
 
-Do not use the global API key. Restrict the token to the one Cloudflare account.
+Do not use the global API key.
 
 ## Secret handling
 

@@ -2,14 +2,20 @@
 
 ## Requirements
 
-- Node.js 22 (LTS/current supported release)
+- Node.js 22.12+
 - npm 10+
 - Git
-- Wrangler is installed locally through the root workspace dependencies.
+- Wrangler is installed through the root workspace dependencies.
 
 ## Install
 
-On the first checkout, use npm install if the initial GitHub workflow has not yet generated package-lock.json. The CI workflow bootstraps and commits this lockfile on the first branch push. Once the file exists, prefer the deterministic npm ci command.
+On the first checkout, run:
+
+~~~sh
+npm install
+~~~
+
+This generates package-lock.json. Commit the lockfile. Once it exists, use npm ci for subsequent clean and reproducible installs. A repository without a lockfile cannot pass npm ci; do not use npm ci until the lockfile has been generated and committed.
 
 Copy .env.example to .env for Vite build-time variables. Wrangler local Worker values can be overridden in apps/worker/.dev.vars; this file is ignored by Git.
 
@@ -19,6 +25,7 @@ Apply the D1 schema and seed the five catalogue entries:
 
 ~~~sh
 npm run db:migrate:local
+npm run db:seed:local
 npm run db:verify:local
 ~~~
 
@@ -33,7 +40,7 @@ npm run dev
 - API health: http://127.0.0.1:8787/api/health
 - D1 health: http://127.0.0.1:8787/api/health/database
 
-The Vite development server proxies /api requests to the local Worker. Local D1 state is managed by Wrangler under .wrangler/ and is not committed.
+The Vite server proxies /api requests to the local Worker. Local D1 state is managed by Wrangler under .wrangler/ and is not committed.
 
 ## Root scripts
 
@@ -45,24 +52,28 @@ The Vite development server proxies /api requests to the local Worker. Local D1 
 | npm run build | Build Pages assets and dry-run the Worker bundle |
 | npm run build:web | Build React/Vite |
 | npm run build:worker | Wrangler Worker dry-run bundle |
+| npm run check | Run lint, typecheck, unit tests, and build sequentially |
 | npm test | Run Vitest unit tests |
 | npm run test:watch | Run Vitest in watch mode |
 | npm run test:e2e | Run Playwright browser tests |
 | npm run typecheck | Typecheck shared, Worker, and web projects |
 | npm run lint | Run ESLint |
-| npm run format | Format tracked source files |
+| npm run format | Format source files |
 | npm run format:check | Check Prettier formatting |
+| npm run db:create | Create the D1 database using Wrangler |
 | npm run db:generate -- add_table | Create the next numbered SQL migration |
 | npm run db:migrate:local | Apply local D1 migrations |
 | npm run db:migrate:remote | Apply remote D1 migrations |
-| npm run db:status | List local unapplied D1 migrations |
+| npm run db:status | List local unapplied migrations |
 | npm run db:seed:local | Run the idempotent local agent seed |
 | npm run db:seed:remote | Run the idempotent remote agent seed |
 | npm run db:verify:local | Verify all five catalogue rows exist in local D1 |
+| npm run deploy:worker | Deploy Worker after validating D1 ID configuration |
+| npm run deploy:pages | Build and deploy Pages using the required environment variables |
 
 ## Quality checks
 
-Run the checks individually or together:
+Run the same checks that should be used before merging:
 
 ~~~sh
 npm run lint
@@ -73,7 +84,9 @@ npx playwright install chromium
 npm run test:e2e
 ~~~
 
-The CI workflow also applies migrations to Wrangler's local D1 database and verifies the seeded agents before running application tests. A test is only considered passed when its corresponding command exits successfully.
+Or use npm run check for lint, typecheck, unit tests, and production build. Playwright browser tests run separately because they require a downloaded browser.
+
+A check is only considered passed after its command exits successfully. No GitHub Actions workflow is configured or required.
 
 ## Code conventions
 

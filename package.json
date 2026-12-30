@@ -15,6 +15,7 @@
     "build": "npm run build:web && npm run build:worker",
     "build:web": "npm run build --workspace @agent-arena/web",
     "build:worker": "wrangler deploy --dry-run --outdir apps/worker/dist --config apps/worker/wrangler.toml",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
@@ -22,13 +23,17 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "db:create": "wrangler d1 create agent-arena-db --config apps/worker/wrangler.toml",
     "db:generate": "node scripts/create-migration.mjs",
     "db:migrate:local": "wrangler d1 migrations apply agent-arena-db --local --config apps/worker/wrangler.toml",
     "db:migrate:remote": "wrangler d1 migrations apply agent-arena-db --remote --config apps/worker/wrangler.toml",
     "db:status": "wrangler d1 migrations list agent-arena-db --local --config apps/worker/wrangler.toml",
+    "db:status:remote": "wrangler d1 migrations list agent-arena-db --remote --config apps/worker/wrangler.toml",
     "db:seed:local": "wrangler d1 execute agent-arena-db --local --file=scripts/seed.sql --config apps/worker/wrangler.toml",
     "db:seed:remote": "wrangler d1 execute agent-arena-db --remote --file=scripts/seed.sql --config apps/worker/wrangler.toml",
-    "db:verify:local": "node scripts/verify-db.mjs"
+    "db:verify:local": "node scripts/verify-db.mjs",
+    "deploy:worker": "node scripts/deploy-worker.mjs",
+    "deploy:pages": "node scripts/deploy-pages.mjs"
   },
   "dependencies": {
     "@agent-arena/shared": "0.1.0",

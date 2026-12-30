@@ -5,8 +5,8 @@
 The foundation has two deployables and one database:
 
 1. Cloudflare Pages serves the static React/Vite application in apps/web.
-2. Cloudflare Workers runs the Hono API and the scheduled handler in apps/worker.
-3. Cloudflare D1 stores the initial system metadata, agent catalogue, and system events.
+2. Cloudflare Workers runs the Hono API and scheduled handler in apps/worker.
+3. Cloudflare D1 stores system metadata, the agent catalogue, and system events.
 
 The frontend uses VITE_API_BASE_URL for the Worker origin. In local development Vite proxies /api to the Wrangler server. In production the Pages build must receive the Worker URL as a build-time variable.
 
@@ -19,21 +19,21 @@ apps/
 packages/
   shared/              types, zod schemas, static catalogue
 migrations/            Wrangler-compatible top-level SQL files
-scripts/               migration and database verification utilities
-docs/                  operational documentation
+scripts/               migration, database verification, deploy utilities
+docs/                  architecture, development, deployment, environment
 ~~~
 
-The shared package contains the five initial agent definitions and the types/schemas used by the API and frontend. It does not contain strategy execution.
+The shared package contains five initial agent definitions and the types/schemas used by the API and frontend. It does not contain strategy execution.
 
 ## Worker API
 
-The Hono application mounts version-independent API routes under /api:
+The Hono application mounts API routes under /api:
 
 - api/routes/health.ts: API and D1 checks.
 - api/routes/system.ts: aggregate infrastructure state.
 - api/routes/agents.ts: static agent catalogue.
 - api/routes/version.ts: application version.
-- api/middleware: request logging, CORS, error handling, and a best-effort public request limiter.
+- api/middleware: request logging, CORS, error handling, and best-effort public request limiting.
 - services/database-health.ts: prepared D1 health query.
 - database: Drizzle schema and D1 client.
 - scheduler: scheduled execution recorder.
@@ -48,11 +48,11 @@ The first migration creates only the three Phase 0 tables:
 
 - system_metadata: key/value system state, including the last scheduled run.
 - agents: five catalogue entries and their initial pending state.
-- system_events: append-only operational events.
+- system_events: operational events.
 
-Indexes and constraints are defined in the SQL migration. The seed uses ON CONFLICT DO NOTHING, so re-running it does not overwrite status or strategy version values. There are no foreign keys because these initial tables do not yet have relational dependencies.
+Indexes and constraints are defined in the SQL migration. The separate seed uses ON CONFLICT DO NOTHING, so re-running it does not overwrite status or strategy-version values. There are no foreign keys because these initial tables do not yet have relational dependencies.
 
-Drizzle ORM uses the native drizzle-orm/d1 adapter for runtime queries. Wrangler's native SQL migration runner remains the source of truth for applying top-level migration files.
+Drizzle ORM uses the native drizzle-orm/d1 adapter for runtime queries. Wrangler's native SQL migration runner remains the source of truth for applying top-level migration files. The seed is deliberately stored in scripts/, not migrations/, so Wrangler does not treat it as a migration.
 
 ## Workers AI and scheduler
 
@@ -65,6 +65,16 @@ The daily Cron Trigger invokes scheduled(). Its only task is to insert an idempo
 The web app is a responsive dark research console with five routes: Dashboard, Agents, Discover, Leaderboard, and System Status. The dashboard polls /api/system/status every 30 seconds. Discover and Leaderboard are explicit empty states until their future data pipelines exist.
 
 The small client-side router uses the History API and keeps Pages hosting static; Pages fallback serves index.html for SPA paths.
+
+## Build and deployment
+
+The project does not use GitHub Actions. Cloudflare native Git integrations are the deployment mechanism:
+
+- Pages Git integration builds apps/web/dist from the repository root.
+- Workers Builds connects the API Worker to the same repository and invokes Wrangler for deployment.
+- Wrangler scripts provide manual local checks and deployments when needed.
+
+Both Cloudflare integrations have free-plan quotas. They are separate from Workers runtime quotas and should be monitored in the Cloudflare dashboard.
 
 ## Later phases (not implemented)
 

@@ -17,20 +17,21 @@ No wallet connection or real trading is required.
 
 ## Phase 0 — Foundation
 
-**Implementation status: code staged in phase-0-foundation; validation and Cloudflare deployment remain pending.**
+**Implementation status: foundation code staged in phase-0-foundation; local execution and Cloudflare deployment remain to be verified.**
 
 - [x] Establish npm Workspaces and frontend/backend/shared separation.
 - [x] Add React/Vite/TypeScript frontend and the five route shells.
 - [x] Add Hono API, health checks, system status, agent catalogue, and version endpoint.
-- [x] Add D1 SQL schema, idempotent seed, and migration scripts.
+- [x] Add D1 SQL schema, versioned migration, idempotent seed, and migration scripts.
 - [x] Add Drizzle D1 runtime adapter and typed schema.
 - [x] Prepare Workers AI binding without inference.
 - [x] Prepare daily idempotent Cron Trigger recorder.
-- [x] Add GitHub Actions CI and main-only production deployment workflow.
 - [x] Add Vitest and Playwright test suites.
-- [ ] Verify npm ci from a clean checkout after the initial lockfile bootstrap.
-- [ ] Run lint, typecheck, unit tests, D1 migration checks, browser tests, and production builds successfully.
-- [ ] Create Cloudflare resources, configure repository secrets, and verify Worker + Pages deployment.
+- [x] Remove GitHub Actions; document Cloudflare-native Builds and Wrangler manual deployment.
+- [ ] Generate and commit package-lock.json from a clean npm install.
+- [ ] Verify npm ci from a clean checkout.
+- [ ] Run lint, typecheck, unit tests, D1 migrations, browser tests, and production builds successfully.
+- [ ] Create Cloudflare resources, connect Pages and Workers Builds, and verify Worker + Pages deployment.
 - [ ] Verify public API endpoints against production.
 
 Exit criteria: clean install, local development and both deployments work; no paid services are required.

@@ -4,9 +4,11 @@ Agent Arena is a free-tier-first, paper-only Solana market-intelligence project.
 
 ## Current implementation
 
-**Phase 0 — foundation implementation is in progress.** The repository now contains the monorepo application layout, a React/Vite dashboard, a Hono Worker API, D1 schema and migrations, Drizzle D1 access, Workers AI binding configuration, a scheduled recorder, automated tests, and deployment workflows.
+**Phase 0 — foundation implementation is in progress.** The repository contains the npm monorepo, React/Vite dashboard, Hono Worker API, D1 schema and migrations, Drizzle D1 adapter, Workers AI binding declaration, scheduled execution recorder, application tests, and deployment scripts.
 
-Remote Cloudflare resources, GitHub secrets, a generated npm lockfile, and execution of CI still need to be verified before Phase 0 can be called complete. The UI explicitly marks market ingestion, agent execution, and scoring as not implemented.
+No GitHub Actions workflows are used. Build and deployment automation is delegated to Cloudflare's native Git integrations, which have a free tier, with Wrangler scripts available for manual operation. Cloudflare account-side resources, the npm lockfile, a clean install, and successful test/build execution still need verification before Phase 0 can be called complete.
+
+The UI explicitly marks market ingestion, agent execution, and scoring as not implemented.
 
 ## Stack
 
@@ -16,7 +18,7 @@ Remote Cloudflare resources, GitHub secrets, a generated npm lockfile, and execu
 - Runtime bindings: D1 and Workers AI (binding only; no inference)
 - Scheduling: one daily Cloudflare Cron Trigger
 - Quality: Vitest, Playwright, ESLint, Prettier
-- CI/CD: GitHub Actions, Wrangler
+- Build/deploy: Cloudflare Pages Git integration, Workers Builds, Wrangler
 - Package manager: npm Workspaces
 
 ## Monorepo
@@ -26,19 +28,19 @@ Remote Cloudflare resources, GitHub secrets, a generated npm lockfile, and execu
 - packages/shared: shared agent catalogue, types, and Zod schemas.
 - migrations: versioned SQL migrations for D1.
 - docs: architecture, development, deployment, environment, and roadmap.
-- scripts: migration creation and local D1 verification utilities.
+- scripts: migration creation, D1 verification, and manual Cloudflare deployment utilities.
 
 ## Quick start
 
-Requirements: Node.js 22 and npm 10 or later.
+Requirements: Node.js 22.12+ and npm 10+.
 
-1. Install dependencies with npm install on a first local checkout if no package-lock.json has been generated yet. The initial CI branch push bootstraps and commits the npm lockfile. Once it exists, use npm ci.
+1. Clone the repository and install dependencies with npm install once. This generates the npm lockfile; commit it to the repository. After it exists, use npm ci for reproducible clean installs.
 2. Copy .env.example to .env for frontend build-time settings. For Wrangler local Worker overrides, use apps/worker/.dev.vars (never commit it).
-3. Apply the local D1 migration: npm run db:migrate:local.
+3. Apply the local D1 migration and seed: npm run db:migrate:local, then npm run db:seed:local.
 4. Start both applications: npm run dev.
-5. Open the Vite URL at http://127.0.0.1:5173. The Worker API runs at http://127.0.0.1:8787.
+5. Open http://127.0.0.1:5173. The Worker API runs at http://127.0.0.1:8787.
 
-Detailed steps and the full command list are in docs/DEVELOPMENT.md.
+Detailed steps are in docs/DEVELOPMENT.md.
 
 ## API
 
@@ -52,7 +54,7 @@ API responses use { ok, data|error, meta }. D1 health is only reported as health
 
 ## Product boundaries
 
-Phase 0 does not implement market-data providers, token discovery, prediction generation, autonomous agents, trade execution, or leaderboard metrics. These belong to later roadmap phases. No paid services, paid APIs, or Birdeye dependencies are included.
+Phase 0 does not implement market-data providers, token discovery, prediction generation, autonomous agents, trade execution, or leaderboard metrics. These belong to later roadmap phases. No paid services, paid APIs, GitHub Actions, or Birdeye dependencies are included.
 
 ## Documentation
 
