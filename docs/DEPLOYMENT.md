@@ -75,7 +75,7 @@ In the Cloudflare Dashboard:
 3. Connect the GitHub account and select coki101/Agent-Arena.
 4. Set the production branch to `phase-0-foundation` for the initial Phase 0 rollout. After the Phase 0 PR is merged, switch this to `main`.
 5. Set the root directory to / (repository root). The root is needed because npm Workspaces and packages/shared are at the repository root.
-6. Set the build command to: `npm ci && npm run check`
+6. Set the build command to: `npm run check` (Cloudflare installs root workspace dependencies from `package-lock.json` before running this command).
 7. Set the deploy command to: `npx wrangler d1 migrations apply agent-arena-db --remote --config apps/worker/wrangler.toml && npm run db:seed:remote && npx wrangler deploy --config apps/worker/wrangler.toml`
 8. Ensure Node.js uses the version pinned in the repository's .nvmrc and the Wrangler config path is the repository-root-relative path shown above. Save and run a build.
 
@@ -91,13 +91,13 @@ In the Cloudflare Dashboard:
 2. Connect `coki101/Agent-Arena` and name the Pages project `agent-arena-web`.
 3. Set the production branch to `phase-0-foundation` for the initial Phase 0 rollout; switch to `main` after the Phase 0 PR is merged.
 4. Set the root directory to / (repository root).
-5. Set the build command to: npm ci && npm run build:web
+5. Set the build command to: `npm run build:web` (Cloudflare installs dependencies from the root lockfile before running it).
 6. Set the build output directory to: apps/web/dist
 7. Set Node.js to the version pinned in the repository's .nvmrc.
 8. Set the build environment variable VITE_API_BASE_URL to the Worker HTTPS origin from the previous step.
 9. Save and deploy.
 
-Set `VITE_API_BASE_URL` to `https://agent-arena.agent-arena.workers.dev`. The Worker CORS allowlist is configured for `https://agent-arena-web.pages.dev`. The Pages build installs npm workspace dependencies from the repository root. Do not set apps/web as the root directory, because that would hide the shared workspace and root dependency configuration.
+Set `VITE_API_BASE_URL` to `https://agent-arena.agent-arena.workers.dev`. The Worker CORS allowlist is configured for `https://agent-arena-web.pages.dev`. Cloudflare installs npm workspace dependencies from the root lockfile before running the build command. Do not set apps/web as the root directory, because that would hide the shared workspace and root dependency configuration.
 
 Set the Worker's ALLOWED_ORIGINS variable in wrangler.toml to the exact Pages origin, such as https://<pages-project>.pages.dev, then redeploy the Worker. Add a custom domain origin only when it is actually configured.
 
