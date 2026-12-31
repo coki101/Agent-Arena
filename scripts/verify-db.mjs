@@ -71,7 +71,7 @@ const restoreScoutStatus = () => {
 
 try {
   const tables = query(
-    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name;",
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'd1_migrations' ORDER BY name;",
   ).map((row) => row.name);
 
   assert(

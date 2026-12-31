@@ -18,7 +18,7 @@ app.use(
   '/api/*',
   cors({
     origin: (origin, c) => {
-      const allowlist = c.env.ALLOWED_ORIGINS.split(',').map((item) => item.trim());
+      const allowlist = c.env.ALLOWED_ORIGINS.split(',').map((item: string) => item.trim());
       return allowlist.includes(origin) ? origin : '';
     },
     allowMethods: ['GET', 'OPTIONS'],

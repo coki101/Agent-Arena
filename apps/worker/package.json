@@ -7,7 +7,7 @@
     "@agent-arena/shared": "0.1.0"
   },
   "scripts": {
-    "dev": "wrangler dev --config wrangler.toml --ip 127.0.0.1 --port 8787 --var APP_ENV:development",
+    "dev": "wrangler dev --config wrangler.local.toml --ip 127.0.0.1 --port 8787",
     "deploy": "wrangler deploy --config wrangler.toml"
   }
 }
