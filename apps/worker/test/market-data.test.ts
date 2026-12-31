@@ -8,7 +8,7 @@ import { HeliusRpcClient } from '../src/modules/market-data/providers/helius/cli
 import { getMarketDataConfig } from '../src/modules/market-data/config.js';
 import { comparePrices, selectPrimaryPools, isTimestampFresh } from '../src/modules/market-data/quality.js';
 import { normalizedMarketSnapshotSchema } from '@agent-arena/shared';
-import { MarketDataRepository } from '../src/modules/market-data/repository.js';
+import type { MarketDataRepository } from '../src/modules/market-data/repository.js';
 import { requestProviderJson } from '../src/modules/market-data/http-client.js';
 import { runMarketDataIngestion } from '../src/modules/market-data/ingestion.js';
 import type { DiscoveryCandidate, NormalizedObservation, NormalizedPool } from '../src/modules/market-data/types.js';
@@ -287,15 +287,7 @@ describe('Market data quality rules', () => {
 
 describe('Provider HTTP resilience', () => {
   it('persists Retry-After cooldown for HTTP 429', async () => {
-    const setProviderHealth = vi.fn(async (_input: {
-      provider: string;
-      enabled: boolean;
-      status: string;
-      statusCode?: number | null;
-      errorCode?: string | null;
-      cooldownUntil?: string | null;
-      success?: boolean;
-    }) => undefined);
+    const setProviderHealth = vi.fn(async () => undefined);
     const repository = {
       getCache: vi.fn(async () => null),
       getProviderHealth: vi.fn(async () => null),
