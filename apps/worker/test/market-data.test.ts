@@ -507,8 +507,8 @@ describe('Full market-data ingestion vertical slice', () => {
       },
       gecko: {
         enabled: true,
-        discoverNewPools: vi.fn(async () => ({ candidates: [], pools: [], observations: [], stale: false })),
-        discoverTrendingPools: vi.fn(async () => ({ candidates: [], pools: [], observations: [], stale: false })),
+        discoverNewPools: vi.fn(async () => ({ candidates: [], pools: [], observations: [], fetchedAt: FETCHED_AT, stale: false })),
+        discoverTrendingPools: vi.fn(async () => ({ candidates: [], pools: [], observations: [], fetchedAt: FETCHED_AT, stale: false })),
         getOhlcv: vi.fn(async () => ({ candles: [candle], stale: false })),
       },
       jupiter: {
