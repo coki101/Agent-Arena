@@ -117,3 +117,21 @@ export const getPoolOhlcv = (
   const suffix = params.size > 0 ? `?${params.toString()}` : '';
   return request(`/api/pools/${encodeURIComponent(poolAddress)}/ohlcv${suffix}`);
 };
+
+export interface AgentLeaderboardEntry {
+  agentId: string;
+  horizonSeconds: number;
+  predictions: number;
+  evaluated: number;
+  correct: number;
+  incorrect: number;
+  flat: number;
+  unavailable: number;
+  directionalAccuracy: number | null;
+  averageForwardReturnPct: number | null;
+}
+
+export const getAgentLeaderboard = (horizonSeconds?: number): Promise<AgentLeaderboardEntry[]> => {
+  const suffix = horizonSeconds === undefined ? '' : `?horizon=${horizonSeconds}`;
+  return request<AgentLeaderboardEntry[]>(`/api/performance/leaderboard${suffix}`);
+};
