@@ -154,13 +154,56 @@ export function TokenDetailPage({ mintAddress, onBack }: TokenDetailPageProps) {
         <section className="panel p-5">
           <h2 className="section-title">Snapshot provenance</h2>
           {snapshot ? (
-            <dl className="mt-4 grid grid-cols-2 gap-4 text-xs">
-              <div><dt className="text-slate-500">Provider</dt><dd className="mt-1 text-slate-200">{snapshot.provenance.provider}</dd></div>
-              <div><dt className="text-slate-500">Pool</dt><dd className="mt-1 font-mono text-slate-200">{shortAddress(snapshot.poolAddress)}</dd></div>
-              <div><dt className="text-slate-500">Captured at</dt><dd className="mt-1 text-slate-200">{dateLabel(snapshot.capturedAt)}</dd></div>
-              <div><dt className="text-slate-500">Block ID</dt><dd className="mt-1 text-slate-200">{snapshot.provenance.blockId ?? 'Not reported'}</dd></div>
-              <div className="col-span-2"><dt className="text-slate-500">Quality</dt><dd className="mt-1 flex flex-wrap items-center gap-2"><StatusPill status={snapshot.qualityStatus === 'valid' ? 'healthy' : snapshot.qualityStatus === 'conflicted' || snapshot.qualityStatus === 'invalid' ? 'unavailable' : 'degraded'} />{snapshot.qualityFlags.length ? snapshot.qualityFlags.join(', ') : 'No quality flags reported'}</dd></div>
-            </dl>
+            <>
+              <dl className="mt-4 grid grid-cols-2 gap-4 text-xs">
+                <div><dt className="text-slate-500">Selected display source</dt><dd className="mt-1 text-slate-200">{snapshot.provenance.provider}</dd></div>
+                <div><dt className="text-slate-500">Primary pool</dt><dd className="mt-1 font-mono text-slate-200">{shortAddress(snapshot.poolAddress)}</dd></div>
+                <div><dt className="text-slate-500">Captured at</dt><dd className="mt-1 text-slate-200">{dateLabel(snapshot.capturedAt)}</dd></div>
+                <div><dt className="text-slate-500">Block ID</dt><dd className="mt-1 text-slate-200">{snapshot.provenance.blockId ?? 'Not reported'}</dd></div>
+                <div className="col-span-2"><dt className="text-slate-500">Quality</dt><dd className="mt-1 flex flex-wrap items-center gap-2"><StatusPill status={snapshot.qualityStatus === 'valid' ? 'healthy' : snapshot.qualityStatus === 'conflicted' || snapshot.qualityStatus === 'invalid' ? 'unavailable' : 'degraded'} />{snapshot.qualityFlags.length ? snapshot.qualityFlags.join(', ') : 'No quality flags reported'}</dd></div>
+              </dl>
+              <div className="mt-5 border-t border-slate-800 pt-4">
+                <p className="eyebrow">FROZEN SOURCE INPUTS</p>
+                {snapshot.sourceObservations.length === 0 ? (
+                  <p className="mt-2 text-xs text-slate-500">No per-provider observation inputs were stored in this snapshot.</p>
+                ) : (
+                  <div className="mt-3 overflow-x-auto">
+                    <table className="w-full min-w-[560px] text-left text-xs">
+                      <thead className="text-[10px] uppercase tracking-wider text-slate-500">
+                        <tr><th className="py-2">Provider</th><th className="py-2 text-right">Price USD</th><th className="py-2">Pool</th><th className="py-2">Quality</th><th className="py-2">Fetched</th></tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/60">
+                        {snapshot.sourceObservations.map((source, index) => (
+                          <tr key={`${source.provider}:${source.poolAddress ?? 'spot'}:${source.fetchedAt}:${index}`}>
+                            <td className="py-2 capitalize text-slate-300">{source.provider}</td>
+                            <td className="py-2 text-right font-mono text-slate-200">{money(source.priceUsd)}</td>
+                            <td className="py-2 font-mono text-slate-500">{shortAddress(source.poolAddress)}</td>
+                            <td className="py-2 text-slate-400">{source.qualityStatus}</td>
+                            <td className="py-2 text-slate-500">{dateLabel(source.fetchedAt)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+              <div className="mt-5 border-t border-slate-800 pt-4">
+                <p className="eyebrow">FROZEN ON-CHAIN VALIDATION</p>
+                {snapshot.onChainValidation ? (
+                  <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
+                    <div><p className="text-slate-500">Validation</p><p className="mt-1 text-slate-200">{snapshot.onChainValidation.validationStatus}</p></div>
+                    <div><p className="text-slate-500">Decimals</p><p className="mt-1 text-slate-200">{snapshot.onChainValidation.decimals ?? 'Not checked'}</p></div>
+                    <div className="col-span-2"><p className="text-slate-500">Token program</p><p className="mt-1 break-all font-mono text-slate-300">{snapshot.onChainValidation.tokenProgram ?? 'Not reported'}</p></div>
+                    <div className="col-span-2"><p className="text-slate-500">Supply · raw units</p><p className="mt-1 break-all font-mono text-slate-300">{snapshot.onChainValidation.supplyRaw ?? 'Not reported'}</p></div>
+                    <div className="col-span-2"><p className="text-slate-500">Mint authority</p><p className="mt-1 break-all font-mono text-slate-300">{snapshot.onChainValidation.mintAuthority ?? 'None / unavailable'}</p></div>
+                    <div className="col-span-2"><p className="text-slate-500">Freeze authority</p><p className="mt-1 break-all font-mono text-slate-300">{snapshot.onChainValidation.freezeAuthority ?? 'None / unavailable'}</p></div>
+                    {snapshot.onChainValidation.reason && <div className="col-span-2 text-amber-300">Reason: {snapshot.onChainValidation.reason}</div>}
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs text-slate-500">No on-chain validation was available when this snapshot was captured.</p>
+                )}
+              </div>
+            </>
           ) : (
             <p className="mt-4 text-sm text-slate-500">No frozen market snapshot has been stored for this token.</p>
           )}

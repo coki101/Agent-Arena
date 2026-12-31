@@ -7,12 +7,12 @@ The Worker separates discovery, enrichment, independent price checks, OHLCV and 
 1. **Discovery:** DEX Screener profile/boost feeds and GeckoTerminal new/trending pools are fetched independently. Non-Solana records and invalid mint/pool addresses are rejected. Boost candidates retain a promotional label.
 2. **Candidate persistence:** tokens and source records are upserted before enrichment. Discovery keys prevent duplicate source records.
 3. **Pair enrichment:** DEX Screener receives batches of at most 30 mints. All relevant pools are retained; pool addresses are deduplicated.
-4. **Primary pool:** per token, select the highest-liquidity valid pool above the configurable minimum. Ties are broken by pool address. The reason is persisted in `token_pools.primary_reason`. Other pools remain linked.
+4. **Primary pool:** per token, only a pool with a valid positive provider price observation and liquidity above the configurable minimum is eligible. The highest-liquidity eligible pool wins; ties are broken by pool address. The reason is persisted in `token_pools.primary_reason`. A liquid pool with no usable price cannot become primary.
 5. **Observations:** provider-specific observations are append-only and preserve raw response JSON, fetched time, provider, quality state and source metadata.
 6. **Price cross-check:** Jupiter V3 is queried in batches and compared with a recent DEX Screener observation for the same mint. Discrepancies above the configured threshold are retained with both observation IDs; neither price is averaged or silently overwritten.
 7. **OHLCV:** GeckoTerminal is queried for the selected primary-pool watchlist. Only actual returned candles are stored.
 8. **Mint validation:** Helius validates a bounded number of selected mint accounts, only when its optional key is present.
-9. **Finalization:** one immutable snapshot per token/run is persisted, the run summary is completed, provider errors are counted and the stage lease is released.
+9. **Finalization:** one immutable snapshot per token/run is persisted with the normalized view, each independent provider observation (price, pool, timestamp and quality flags), and the on-chain mint validation state as observed at capture time. The run summary is completed, provider errors are counted and the stage lease is released.
 
 Provider errors are isolated with `Promise.allSettled` where independent discovery sources run concurrently. A failed provider does not erase successful results from another provider.
 
@@ -45,7 +45,7 @@ Different provider stages have separate lock keys so their scheduled work can pr
 - Cache payloads and expiry are stored in D1 and keyed by provider/resource/request parameters.
 - Cached data is used while fresh; when a request fails or a provider is cooling down, expired cached data may be returned marked stale.
 - HTTP 429 is not retried immediately. `Retry-After` is parsed and persisted as a cooldown.
-- 5xx failures receive a bounded retry with exponential delay and jitter.
+- 5xx failures receive a bounded retry with exponential delay and jitter where the provider budget permits it. Jupiter is explicitly configured for one attempt because its Free/keyless quota is one reservation per second/two-second window; it uses stale cache or waits for the next scheduled stage rather than retrying inside the same window.
 - Provider request timeout defaults to 8 seconds.
 
 ## Initial run budgets

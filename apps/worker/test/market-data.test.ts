@@ -3,7 +3,7 @@ import { dexBoostSchema, dexPairSchema, dexTokenProfileSchema } from '../src/mod
 import { dexBoostToCandidate, dexPairToObservation, dexPairToPool, dexProfileToCandidate } from '../src/modules/market-data/normalizers/dexscreener.js';
 import { geckoOhlcvToCandles, geckoResourcesToData } from '../src/modules/market-data/normalizers/geckoterminal.js';
 import { jupiterPriceResponseSchema } from '../src/modules/market-data/providers/jupiter/schemas.js';
-import { jupiterPriceToObservation } from '../src/modules/market-data/normalizers/jupiter.js';
+import { jupiterOmittedToObservation, jupiterPriceToObservation } from '../src/modules/market-data/normalizers/jupiter.js';
 import { HeliusRpcClient } from '../src/modules/market-data/providers/helius/client.js';
 import { getMarketDataConfig } from '../src/modules/market-data/config.js';
 import { comparePrices, selectPrimaryPools, isTimestampFresh } from '../src/modules/market-data/quality.js';
@@ -179,6 +179,14 @@ describe('Jupiter Price V3 adapter and normalization', () => {
     expect(response.MissingMint).toBeUndefined();
   });
 
+  it('records an omitted Jupiter mint as unavailable with a null price', () => {
+    const observation = jupiterOmittedToObservation(MINT, FETCHED_AT);
+    expect(observation.priceUsd).toBeNull();
+    expect(observation.qualityStatus).toBe('unavailable');
+    expect(observation.qualityFlags).toContain('PRICE_OMITTED_BY_PROVIDER');
+    expect(observation.poolAddress).toBeNull();
+  });
+
   it('does not turn a zero price into a valid zero-price observation', () => {
     const observation = jupiterPriceToObservation(MINT, {
       usdPrice: 0,
@@ -234,9 +242,14 @@ describe('Market data quality rules', () => {
       { address: '7YttLkHDoNj9wyDur5t5Nb7T9KX4uS1g9F5T9b9', dexId: 'orca', name: null, baseMint: MINT, quoteMint: QUOTE, baseName: null, baseSymbol: null, quoteName: null, quoteSymbol: null, createdAt: null, liquidityUsd: 200, marketCapUsd: null, fdvUsd: null, metadata: {} },
       { address: 'invalid-address', dexId: 'other', name: null, baseMint: MINT, quoteMint: QUOTE, baseName: null, baseSymbol: null, quoteName: null, quoteSymbol: null, createdAt: null, liquidityUsd: 100000, marketCapUsd: null, fdvUsd: null, metadata: {} },
     ];
-    const selected = selectPrimaryPools([MINT], pools, 100);
+    const observations = [
+      { mintAddress: MINT, poolAddress: POOL, priceUsd: 1, qualityStatus: 'valid' as const },
+      { mintAddress: MINT, poolAddress: '7YttLkHDoNj9wyDur5t5Nb7T9KX4uS1g9F5T9b9', priceUsd: 1, qualityStatus: 'valid' as const },
+    ];
+    const selected = selectPrimaryPools([MINT], pools, 100, observations);
     expect(selected.get(MINT)?.poolAddress).toBe(pools.slice(0, 2).map((pool) => pool.address).sort()[0]);
-    expect(selected.get(MINT)?.reason).toContain('highest_valid_liquidity_usd');
+    expect(selected.get(MINT)?.reason).toContain('highest_valid_price_and_liquidity_usd');
+    expect(selectPrimaryPools([MINT], pools, 100, []).has(MINT)).toBe(false);
   });
 
   it('checks data freshness without treating missing timestamps as fresh', () => {
@@ -309,6 +322,32 @@ describe('Provider HTTP resilience', () => {
     const cooldown = setProviderHealth.mock.calls[0]?.[0].cooldownUntil;
     expect(typeof cooldown).toBe('string');
     expect(Date.parse(cooldown!) > Date.now() + 30000).toBe(true);
+  });
+
+  it('does not retry Jupiter on a 5xx inside its rate-limit reservation window', async () => {
+    const consumeBudget = vi.fn(async () => true);
+    const repository = {
+      getCache: vi.fn(async () => null),
+      getProviderHealth: vi.fn(async () => null),
+      consumeBudget,
+      incrementUsageError: vi.fn(async () => undefined),
+      setProviderHealth: vi.fn(async () => undefined),
+      setCache: vi.fn(async () => undefined),
+    } as unknown as MarketDataRepository;
+    const fetcher = vi.fn(async () => new Response('temporary failure', { status: 503 }));
+
+    await expect(requestProviderJson(repository, {
+      provider: 'jupiter',
+      endpoint: 'price-v3',
+      url: 'https://api.jup.ag/price/v3?ids=example',
+      budget: { bucketSeconds: 2, maxRequests: 1 },
+      globalBudget: { bucketSeconds: 2, maxRequests: 1 },
+      timeoutMs: 1000,
+      maxAttempts: 1,
+    }, fetcher as typeof fetch)).rejects.toMatchObject({ code: 'HTTP_503', statusCode: 503 });
+
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(consumeBudget).toHaveBeenCalledTimes(2);
   });
 
   it('returns stale cached data rather than failing during provider outages', async () => {
@@ -429,6 +468,16 @@ describe('Full market-data ingestion vertical slice', () => {
       updateObservationQuality: vi.fn(async () => undefined),
       insertDiscrepancy: vi.fn(async () => undefined),
       primaryPools: vi.fn(async () => [{ mintAddress: MINT, poolAddress: POOL, tokenSide: 'base' as const }]),
+      tokenOnChainValidation: vi.fn(async () => ({
+        validationStatus: 'valid' as const,
+        tokenProgram: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
+        decimals: 5,
+        validatedAt: FETCHED_AT,
+        supplyRaw: '1000000000',
+        mintAuthority: null,
+        freezeAuthority: null,
+        reason: null,
+      })),
       insertCandles: vi.fn(async (items: unknown[]) => items.length),
       tokensForHeliusValidation: vi.fn(async () => [MINT]),
       updateTokenValidation: vi.fn(async () => undefined),
@@ -522,6 +571,14 @@ describe('Full market-data ingestion vertical slice', () => {
       mintAddress: MINT,
       qualityStatus: 'conflicted',
       qualityFlags: expect.arrayContaining(['PRICE_CONFLICT']),
+      sourceObservations: expect.arrayContaining([
+        expect.objectContaining({ provider: 'dexscreener', priceUsd: 0.001 }),
+        expect.objectContaining({ provider: 'jupiter', priceUsd: 0.0012 }),
+      ]),
+      onChainValidation: expect.objectContaining({
+        validationStatus: 'valid',
+        supplyRaw: '1000000000',
+      }),
     }));
     expect(repository.finishRun).toHaveBeenCalledWith(expect.objectContaining({ status: 'completed' }));
     expect(repository.releaseLock).toHaveBeenCalledWith('market-data-ingestion:full', expect.any(String));

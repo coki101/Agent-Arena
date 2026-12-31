@@ -37,6 +37,7 @@ export class DexScreenerClient {
       cacheKey: 'dexscreener:token-profiles:latest:v1',
       cacheTtlSeconds: this.config.cacheTtlSeconds,
       budget: this.config.budget,
+      globalBudget: this.config.budget,
       timeoutMs: getMarketDataConfig(this.env).requestTimeoutMs,
     });
     const parsed = profileResponseSchema.safeParse(response.data);
@@ -63,6 +64,7 @@ export class DexScreenerClient {
       cacheKey: 'dexscreener:token-boosts:latest:v1',
       cacheTtlSeconds: this.config.cacheTtlSeconds,
       budget: this.config.budget,
+      globalBudget: this.config.budget,
       timeoutMs: getMarketDataConfig(this.env).requestTimeoutMs,
     });
     const parsed = boostResponseSchema.safeParse(response.data);
