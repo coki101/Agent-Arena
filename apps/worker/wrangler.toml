@@ -1,12 +1,12 @@
-name = "agent-arena-api"
+name = "agent-arena"
 main = "src/index.ts"
-compatibility_date = "2026-12-01"
+compatibility_date = "2026-12-31"
 workers_dev = true
 
 [vars]
 APP_ENV = "production"
 APP_VERSION = "0.1.0"
-ALLOWED_ORIGINS = "https://agent-arena.pages.dev"
+ALLOWED_ORIGINS = "https://agent-arena-web.pages.dev"
 
 [[d1_databases]]
 binding = "DB"
