@@ -87,7 +87,7 @@ export function LeaderboardPage() {
                 <th className="px-5 py-4 font-semibold">Agent</th>
                 <th className="px-4 py-4 font-semibold">Horizon</th>
                 <th className="px-4 py-4 text-right font-semibold">Accuracy</th>
-                <th className="px-4 py-4 text-right font-semibold">Avg. return</th>
+                <th className="px-4 py-4 text-right font-semibold">Avg. directional move</th>
                 <th className="px-4 py-4 text-right font-semibold">Correct / wrong</th>
                 <th className="px-5 py-4 text-right font-semibold">Sample</th>
               </tr>
@@ -100,7 +100,7 @@ export function LeaderboardPage() {
                   <td className="px-4 py-4 text-right font-mono text-sm text-cyan-200">
                     {entry.directionalAccuracy === null ? '—' : `${entry.directionalAccuracy.toFixed(1)}%`}
                   </td>
-                  <td className={`px-4 py-4 text-right font-mono text-sm ${(entry.averageForwardReturnPct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                  <td className={`px-4 py-4 text-right font-mono text-sm ${(entry.averageDirectionalMovePct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
                     {percent(entry.averageForwardReturnPct)}
                   </td>
                   <td className="px-4 py-4 text-right font-mono text-xs text-slate-300">{entry.correct} / {entry.incorrect}</td>

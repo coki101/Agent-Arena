@@ -24,7 +24,7 @@ interface LeaderboardRow {
   incorrect: number;
   flat: number;
   unavailable: number;
-  average_return_pct: number | null;
+  average_directional_move_pct: number | null;
 }
 
 const toleranceSeconds = (horizon: number): number => Math.max(300, Math.floor(horizon * 0.25));
@@ -126,7 +126,7 @@ export class PredictionRepository {
         SUM(CASE WHEN e.outcome = 'incorrect' THEN 1 ELSE 0 END) AS incorrect,
         SUM(CASE WHEN e.outcome = 'flat' THEN 1 ELSE 0 END) AS flat,
         SUM(CASE WHEN e.outcome = 'unavailable' THEN 1 ELSE 0 END) AS unavailable,
-        AVG(CASE WHEN e.outcome IN ('correct', 'incorrect', 'flat') THEN e.forward_return_pct END) AS average_return_pct
+        AVG(CASE WHEN e.outcome IN ('correct', 'incorrect', 'flat') THEN CASE WHEN p.direction = 'bearish' THEN -e.forward_return_pct ELSE e.forward_return_pct END END) AS average_directional_move_pct
       FROM predictions p
       LEFT JOIN prediction_evaluations e ON e.prediction_id = p.id
       WHERE (? IS NULL OR p.horizon_seconds = ?)
@@ -146,7 +146,7 @@ export class PredictionRepository {
         flat: row.flat,
         unavailable: row.unavailable ?? 0,
         directionalAccuracy: decided > 0 ? row.correct / decided * 100 : null,
-        averageForwardReturnPct: row.average_return_pct,
+        averageDirectionalMovePct: row.average_directional_move_pct,
       };
     });
   }

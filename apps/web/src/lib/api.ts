@@ -128,7 +128,7 @@ export interface AgentLeaderboardEntry {
   flat: number;
   unavailable: number;
   directionalAccuracy: number | null;
-  averageForwardReturnPct: number | null;
+  averageDirectionalMovePct: number | null;
 }
 
 export const getAgentLeaderboard = (horizonSeconds?: number): Promise<AgentLeaderboardEntry[]> => {

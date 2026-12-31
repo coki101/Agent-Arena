@@ -95,7 +95,7 @@ docs/
 10. No wallet custody, auto-trading or token launch is part of the MVP.
 
 ## Evaluation methodology
-Initial horizons: 5m, 15m, 1h and 4h. A prediction stores its reference price, direction, strategy version, source snapshot and target time. Evaluation selects the closest valid/partial snapshot in the post-target tolerance window. Directional accuracy is correct / (correct + incorrect); flat outcomes and unavailable data are reported separately. Later, add fees/slippage-adjusted returns, max drawdown and risk-adjusted metrics only when the data volume supports them. Avoid look-ahead bias and do not claim a strategy is profitable from a small sample.
+Initial horizons: 5m, 15m, 1h and 4h. A prediction stores its reference price, direction, strategy version, source snapshot and target time. Evaluation selects the closest valid/partial snapshot in the post-target tolerance window. Directional accuracy is correct / (correct + incorrect); flat outcomes and unavailable data are reported separately. Average directional move reverses the underlying price return for bearish predictions, so positive values indicate movement in the predicted direction; it is not a fee-adjusted trading return. Later, add fees/slippage-adjusted returns, max drawdown and risk-adjusted metrics only when the data volume supports them. Avoid look-ahead bias and do not claim a strategy is profitable from a small sample.
 
 ## Phased delivery
 - **Core platform (now):** immutable signals, prediction ledger, scheduled evaluation, leaderboard API and UI.
