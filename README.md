@@ -6,7 +6,7 @@ Agent Arena is a free-tier-first, paper-only Solana market-intelligence project.
 
 **Phase 0 — implementation, production deployment, and API/CORS verification are complete on `phase-0-foundation`.** The repository contains the npm monorepo, React/Vite dashboard, Hono Worker API, D1 schema and migrations, Drizzle D1 adapter, Workers AI binding declaration, scheduled execution recorder, application tests, and deployment scripts. The committed lockfile, clean install, lint/type checks, unit tests, local D1 checks, browser tests, production builds, and dependency audit have been verified.
 
-No GitHub Actions workflows are used. Build and deployment automation uses Cloudflare's native Git integrations, with Wrangler scripts available for manual operation. Production D1 migrations and seed have been applied and the Worker has been deployed to `https://agent-arena.agent-arena.workers.dev`. The Pages project `agent-arena-web` is live at `https://agent-arena-web.pages.dev`, using `VITE_API_BASE_URL=https://agent-arena.agent-arena.workers.dev`. The production smoke test was executed from macOS on 31 Dec 2026: 7/7 checks passed, covering API health, D1 health, system status, the five-agent catalogue, version, allowed Pages-origin CORS, and rejection of an unlisted origin. The first scheduled Cron execution and a manual browser check of the published site remain post-deployment checks.
+Phase 0 build and deployment automation uses Cloudflare's native Git integrations, with Wrangler scripts available for manual operation. Phase 1 adds a branch-scoped GitHub Actions validation workflow; it does not deploy or access production resources. Production D1 migrations and seed have been applied and the Worker has been deployed to `https://agent-arena.agent-arena.workers.dev`. The Pages project `agent-arena-web` is live at `https://agent-arena-web.pages.dev`, using `VITE_API_BASE_URL=https://agent-arena.agent-arena.workers.dev`. The production smoke test was executed from macOS on 31 Dec 2026: 7/7 checks passed, covering API health, D1 health, system status, the five-agent catalogue, version, allowed Pages-origin CORS, and rejection of an unlisted origin. The first scheduled Cron execution and a manual browser check of the published site remain post-deployment checks.
 
 The production deployment on `phase-0-foundation` remains the Phase 0 baseline. Phase 1 market-data ingestion is implemented in review branch `phase-1-market-data` (Draft PR #3), but has not been migrated or deployed to production. Agent strategies, predictions and scoring remain out of scope until later phases.
 
@@ -17,7 +17,7 @@ The production deployment on `phase-0-foundation` remains the Phase 0 baseline. 
 
 Provider scope: DEX Screener profiles/boosts and pair batches, GeckoTerminal new/trending pools and native OHLCV, Jupiter Price V3 cross-checks, and optional Helius SPL Token/Token-2022 mint validation. Snapshots preserve per-provider source observations, on-chain validation and schema version `1.0`. Primary-pool selection requires a positive price observation and sufficiently recent liquidity for that exact token/pool.
 
-The implementation has conservative free-tier controls and no GitHub Actions workflow. Remaining gates are local lint/typecheck/unit/build/E2E, local D1 migration and end-to-end fixture validation, controlled live provider checks, and measurement of Cloudflare Cron CPU usage. Do not apply Phase 1 migrations or deploy until these gates pass and production deployment is explicitly approved.
+The implementation has conservative free-tier controls. A branch-scoped GitHub Actions workflow runs lint, typecheck, unit/integration tests, builds, ephemeral local D1 migration/seed verification and Playwright E2E. Its first run could not obtain a runner, so none of those checks is currently recorded as passing for the updated branch. Remaining gates are a successful CI run, controlled live provider checks, and Cron CPU/D1 usage measurements in an isolated Phase 1 environment. Do not apply Phase 1 migrations or deploy until these gates pass and production deployment is explicitly approved.
 
 ## Stack
 
@@ -72,7 +72,7 @@ API responses use { ok, data|error, meta }. D1 health is only reported as health
 
 ## Product boundaries
 
-Phase 0 does not implement market-data providers, token discovery, prediction generation, autonomous agents, trade execution, or leaderboard metrics. These belong to later roadmap phases. No paid services, paid APIs, GitHub Actions, or Birdeye dependencies are included.
+Phase 0 does not implement market-data providers, token discovery, prediction generation, autonomous agents, trade execution, or leaderboard metrics. These belong to later roadmap phases. No paid Cloudflare services, paid market-data APIs, or Birdeye dependencies are required by the current Phase 0/Phase 1 design. GitHub Actions is used for branch validation only.
 
 ## Documentation
 
