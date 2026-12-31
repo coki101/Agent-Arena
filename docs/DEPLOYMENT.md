@@ -115,6 +115,14 @@ The script builds the frontend and then uploads apps/web/dist. It fails early wh
 
 ## 5. Runtime verification checklist
 
+From the repository root, run the production smoke test:
+
+~~~sh
+node scripts/smoke-test-production.mjs
+~~~
+
+It checks the five public API endpoints, confirms the five seeded agents, and verifies that CORS permits the Pages origin while rejecting an unlisted origin. Override `API_BASE_URL` or `PAGES_ORIGIN` when testing a different deployment.
+
 - [ ] GET /api/health returns HTTP 200.
 - [ ] GET /api/health/database returns HTTP 200 and confirms the real D1 query.
 - [ ] GET /api/system/status reports the environment and separate API, D1, and Workers AI binding state.
