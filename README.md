@@ -6,7 +6,7 @@ Agent Arena is a free-tier-first, paper-only Solana market-intelligence project.
 
 **Phase 0 — implementation and local verification are complete on `phase-0-foundation`; production rollout is in progress.** The repository contains the npm monorepo, React/Vite dashboard, Hono Worker API, D1 schema and migrations, Drizzle D1 adapter, Workers AI binding declaration, scheduled execution recorder, application tests, and deployment scripts. The committed lockfile, clean install, lint/type checks, unit tests, local D1 checks, browser tests, and production builds have been verified locally.
 
-No GitHub Actions workflows are used. Build and deployment automation uses Cloudflare's native Git integrations, with Wrangler scripts available for manual operation. Production D1 migrations and seed have been applied and the Worker has been deployed to `https://agent-arena.agent-arena.workers.dev`. The Pages project `agent-arena-web` is connected to the same Git branch; its first production build and public frontend/API verification remain as release gates.
+No GitHub Actions workflows are used. Build and deployment automation uses Cloudflare's native Git integrations, with Wrangler scripts available for manual operation. Production D1 migrations and seed have been applied and the Worker has been deployed to `https://agent-arena.agent-arena.workers.dev`. The Pages project `agent-arena-web` has completed its first production deployment at `https://agent-arena-web.pages.dev`, using `VITE_API_BASE_URL=https://agent-arena.agent-arena.workers.dev`. Public HTTP smoke tests and browser-to-API CORS verification remain as release gates.
 
 The UI explicitly marks market ingestion, agent execution, and scoring as not implemented.
 
