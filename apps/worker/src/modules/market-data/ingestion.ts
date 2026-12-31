@@ -9,6 +9,8 @@ import { selectPrimaryPools, comparePrices, isTimestampFresh } from './quality.j
 import { ProviderHttpError } from './http-client.js';
 import type { DiscoveryCandidate, IngestionMetrics, NormalizedObservation, NormalizedPool } from './types.js';
 import { isValidSolanaAddress } from './normalizers/numbers.js';
+import { runAgentStrategies } from '../agents/engine.js';
+import { AgentSignalRepository } from '../agents/repository.js';
 
 const COMMON_QUOTE_MINTS = new Set([
   'So11111111111111111111111111111111111111112',
@@ -640,8 +642,10 @@ export const runMarketDataIngestion = async (
           qualityStatus: item.qualityStatus,
           qualityFlags: item.qualityFlags,
         }));
+      const snapshotId = `${runId}:${mintAddress}`;
+      const capturedAt = new Date().toISOString();
       await repository.insertSnapshot({
-        id: crypto.randomUUID(),
+        id: snapshotId,
         ingestionRunId: runId,
         mintAddress,
         poolAddress: pool?.address ?? persistentPool?.poolAddress ?? null,
@@ -653,7 +657,12 @@ export const runMarketDataIngestion = async (
         qualityStatus: snapshot.quality.status,
         qualityFlags: snapshot.quality.flags,
       });
-      void snapshot;
+      const agentSignals = runAgentStrategies({
+        snapshotId, mintAddress, capturedAt, token: snapshot.token, pool: snapshot.pool,
+        market: snapshot.market, sourceObservations,
+        qualityStatus: snapshot.quality.status, qualityFlags: snapshot.quality.flags,
+      });
+      await new AgentSignalRepository(env.DB).save(agentSignals);
     }
     }
 

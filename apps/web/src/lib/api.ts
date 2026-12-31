@@ -1,5 +1,6 @@
 import type {
   Agent,
+  AgentSignal,
   ApiResponse,
   MarketDataProvidersOverview,
   MarketObservationRecord,
@@ -46,6 +47,12 @@ export const getSystemStatus = (): Promise<SystemStatus> =>
   request<SystemStatus>('/api/system/status');
 
 export const getAgents = (): Promise<Agent[]> => request<Agent[]>('/api/agents');
+
+export const getLatestAgentSignals = (): Promise<AgentSignal[]> =>
+  request<AgentSignal[]>('/api/agents/signals/latest');
+
+export const getTokenAgentSignals = (mintAddress: string, limit = 25): Promise<AgentSignal[]> =>
+  request<AgentSignal[]>(`/api/tokens/${encodeURIComponent(mintAddress)}/signals?limit=${limit}`);
 
 export const getDataProviders = (): Promise<MarketDataProvidersOverview> =>
   request<MarketDataProvidersOverview>('/api/data/providers');

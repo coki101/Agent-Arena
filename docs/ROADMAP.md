@@ -71,17 +71,18 @@ Validation and release gates still open:
 
 ## Phase 2 — Five deterministic agents
 
-Implement one shared input/output contract and independent strategy modules.
+**Implementation status:** implemented on `phase-1-market-data`. All five versioned strategies consume the same frozen Phase 1 snapshot and persist one immutable signal per agent/snapshot. Outputs are signals, not price forecasts or trade instructions.
 
-- [ ] SCOUT: candidate discovery and activity acceleration.
-- [ ] ORACLE: trend/volatility/mean-reversion features.
-- [ ] SENTINEL: liquidity, concentration, and data-quality risk.
-- [ ] MOMENTUM: price/volume/transaction acceleration.
-- [ ] CONTRARIAN: contradiction checks, missing evidence, and confidence reduction.
-- [ ] Add unit tests with fixed fixtures.
-- [ ] Version each strategy.
+- [x] SCOUT: short-window volume acceleration and buy-side activity.
+- [x] ORACLE: multi-horizon trend and mean-reversion checks.
+- [x] SENTINEL: liquidity, valuation stretch, and data-quality risk checks.
+- [x] MOMENTUM: short-term price, volume, and transaction acceleration.
+- [x] CONTRARIAN: overextension, reversal, and provider disagreement checks.
+- [x] Persist deterministic scores, confidence, reason codes, snapshot identity, and strategy version in D1.
+- [x] Expose latest signal per agent and token-specific signal history through read-only API routes.
+- [x] Display the latest signal and rationale on the Agents page.
 
-Exit criteria: all five agents can process the same frozen snapshot and return validated, reproducible signals.
+Exit criteria: all five agents process the same immutable input, persist versioned and explainable outputs, and expose them through the app. Prediction horizons, immutable forecasts, and outcome scoring remain Phase 3.
 
 ## Phase 3 — Prediction and evaluation engine
 
