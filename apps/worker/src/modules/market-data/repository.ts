@@ -1188,6 +1188,7 @@ export class MarketDataRepository {
         WHERE o.mint_address = t.mint_address
           AND o.pool_address = tp.pool_address
           AND o.provider IN ('dexscreener', 'geckoterminal')
+          AND datetime(o.fetched_at) >= datetime('now', '-15 minutes')
         ORDER BY
           CASE
             WHEN o.quality_status IN ('invalid', 'unavailable', 'stale') THEN 1
