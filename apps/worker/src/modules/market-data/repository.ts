@@ -824,7 +824,6 @@ export class MarketDataRepository {
     mintAddress: string,
     poolAddress: string,
     reason: string,
-    timestamp: string,
   ): Promise<void> {
     await this.db.batch([
       this.db.prepare('UPDATE token_pools SET is_primary = 0, primary_reason = NULL WHERE mint_address = ?')
