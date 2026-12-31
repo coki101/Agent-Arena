@@ -1,6 +1,6 @@
 import type { MarketDataProvider } from '@agent-arena/shared';
 import type { ProviderBudget } from './config.js';
-import { MarketDataRepository } from './repository.js';
+import type { MarketDataRepository } from './repository.js';
 
 export interface ProviderRequestOptions {
   provider: MarketDataProvider;
