@@ -32,34 +32,35 @@ export function DiscoverPage({ onNavigate }: DiscoverPageProps) {
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
   const [search, setSearch] = useState('');
   const [searchInput, setSearchInput] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loadedQueryKey, setLoadedQueryKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const limit = 25;
+  const queryKey = JSON.stringify([limit, offset, sort, order, search]);
+  const loading = loadedQueryKey !== queryKey;
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     void getTokens({ limit, offset, sort, order, search: search || undefined })
       .then((result) => {
         if (!active) return;
         setItems(result.items);
         setTotal(result.pagination.total);
         setError(null);
+        setLoadedQueryKey(queryKey);
       })
       .catch((reason: unknown) => {
         if (!active) return;
         setError(reason instanceof Error ? reason.message : 'Unable to load persisted token records.');
         setItems([]);
         setTotal(0);
+        setLoadedQueryKey(queryKey);
       })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+      ;
 
     return () => {
       active = false;
     };
-  }, [limit, offset, sort, order, search]);
+  }, [limit, offset, sort, order, search, queryKey]);
 
   const pageNumber = Math.floor(offset / limit) + 1;
   const pageCount = Math.max(1, Math.ceil(total / limit));
