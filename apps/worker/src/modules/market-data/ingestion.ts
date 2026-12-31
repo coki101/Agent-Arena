@@ -659,7 +659,33 @@ export const runMarketDataIngestion = async (
       });
       const agentSignals = runAgentStrategies({
         snapshotId, mintAddress, capturedAt, token: snapshot.token, pool: snapshot.pool,
-        market: snapshot.market, sourceObservations,
+        market: {
+          priceUsd: snapshot.market.priceUsd,
+          liquidityUsd: snapshot.market.liquidityUsd,
+          marketCapUsd: snapshot.market.marketCapUsd,
+          fdvUsd: snapshot.market.fdvUsd,
+          volume: {
+            m5: snapshot.market.volume.m5 ?? null,
+            h1: snapshot.market.volume.h1 ?? null,
+            h6: snapshot.market.volume.h6 ?? null,
+            h24: snapshot.market.volume.h24 ?? null,
+          },
+          transactions: {
+            buysM5: snapshot.market.transactions.buysM5 ?? null,
+            sellsM5: snapshot.market.transactions.sellsM5 ?? null,
+            buysH1: snapshot.market.transactions.buysH1 ?? null,
+            sellsH1: snapshot.market.transactions.sellsH1 ?? null,
+            buysH24: snapshot.market.transactions.buysH24 ?? null,
+            sellsH24: snapshot.market.transactions.sellsH24 ?? null,
+          },
+          priceChanges: {
+            m5: snapshot.market.priceChanges.m5 ?? null,
+            h1: snapshot.market.priceChanges.h1 ?? null,
+            h6: snapshot.market.priceChanges.h6 ?? null,
+            h24: snapshot.market.priceChanges.h24 ?? null,
+          },
+        },
+        sourceObservations,
         qualityStatus: snapshot.quality.status, qualityFlags: snapshot.quality.flags,
       });
       await new AgentSignalRepository(env.DB).save(agentSignals);

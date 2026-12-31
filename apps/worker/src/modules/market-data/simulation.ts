@@ -77,7 +77,7 @@ export const createSimulatedMarket = (input: {
     const next = random(input.seed + assetIndex * 7919);
     const volatility = scenarioVolatility[input.scenario];
     const drift = scenarioDrift[input.scenario] * (assetIndex === 1 ? 0.75 : 1);
-    let close = asset.basePrice;
+    let close: number = asset.basePrice;
     const candles: SimulatedCandle[] = [];
     const end = Math.floor(now / 1000 / intervalSeconds) * intervalSeconds;
 
