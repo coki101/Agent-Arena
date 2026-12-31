@@ -17,7 +17,7 @@ No wallet connection or real trading is required.
 
 ## Phase 0 — Foundation
 
-**Implementation status: foundation code staged in phase-0-foundation; local execution and Cloudflare deployment remain to be verified.**
+**Implementation status: foundation code and local validation are complete on `phase-0-foundation`; production deployment and public endpoint verification are in progress.**
 
 - [x] Establish npm Workspaces and frontend/backend/shared separation.
 - [x] Add React/Vite/TypeScript frontend and the five route shells.
@@ -28,11 +28,11 @@ No wallet connection or real trading is required.
 - [x] Prepare daily idempotent Cron Trigger recorder.
 - [x] Add Vitest and Playwright test suites.
 - [x] Remove GitHub Actions; document Cloudflare-native Builds and Wrangler manual deployment.
-- [ ] Generate and commit package-lock.json from a clean npm install.
-- [ ] Verify npm ci from a clean checkout.
-- [ ] Run lint, typecheck, unit tests, D1 migrations, browser tests, and production builds successfully.
-- [ ] Create Cloudflare resources, connect Pages and Workers Builds, and verify Worker + Pages deployment.
-- [ ] Verify public API endpoints against production.
+- [x] Generate and commit `package-lock.json` from a clean npm install.
+- [x] Verify `npm ci` from a clean checkout.
+- [x] Run lint, typecheck, unit tests, local D1 migrations/seed, browser tests, production builds, and dependency audit successfully.
+- [ ] Apply migrations and seed to production D1; deploy the connected Worker; create and deploy the Pages project.
+- [ ] Verify public API endpoints and browser-to-API CORS against production.
 
 Exit criteria: clean install, local development and both deployments work; no paid services are required.
 
