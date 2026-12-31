@@ -23,6 +23,25 @@ describe('simulated market provider', () => {
     }
   });
 
+  it('uses 30-minute candles so the default history spans 24 hours', () => {
+    const result = createSimulatedMarket({ scenario: 'sideways', seed: 42, points: 48, now });
+    expect(result.candleIntervalSeconds).toBe(1_800);
+    expect(result.historyDurationSeconds).toBe(47 * 1_800);
+    for (const asset of result.assets) {
+      expect(asset.candles[1]!.timestamp - asset.candles[0]!.timestamp).toBe(1_800);
+    }
+  });
+
+  it('calculates timeframe changes from their actual candle windows', () => {
+    const result = createSimulatedMarket({ scenario: 'bull', seed: 19, points: 48, now });
+    const asset = result.assets[0]!;
+    const candles = asset.candles;
+    const percent = (start: number, end: number) => ((end / start) - 1) * 100;
+    expect(asset.priceChanges.h24).toBeCloseTo(percent(candles[0]!.open, candles[47]!.close), 8);
+    expect(asset.priceChanges.h6).toBeCloseTo(percent(candles[36]!.open, candles[47]!.close), 8);
+    expect(asset.priceChanges.h1).toBeCloseTo(percent(candles[46]!.open, candles[47]!.close), 8);
+  });
+
   it('keeps bullish and bearish scenarios directionally coherent', () => {
     const bull = createSimulatedMarket({ scenario: 'bull', seed: 19, points: 48, now });
     const bear = createSimulatedMarket({ scenario: 'bear', seed: 19, points: 48, now });
