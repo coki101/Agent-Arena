@@ -1,19 +1,19 @@
 # Agent Arena
 
-Agent Arena is a free-tier-first, paper-only Solana market-intelligence project. Five independent agent strategies will eventually publish time-stamped predictions that can be evaluated against recorded market observations. The first release does not connect wallets, execute swaps, or promise returns.
+Agent Arena is a free-tier-first, paper-only Solana market-intelligence platform. It combines synthetic market scenarios, five deterministic agent strategies, explainable signals and a dashboard. No wallet connection, swap execution or real-money trading is enabled.
 
 ## Current implementation
 
-**Phase 0 — implementation, production deployment, and API/CORS verification are complete on `phase-0-foundation`.** The repository contains the npm monorepo, React/Vite dashboard, Hono Worker API, D1 schema and migrations, Drizzle D1 adapter, Workers AI binding declaration, scheduled execution recorder, application tests, and deployment scripts. The committed lockfile, clean install, lint/type checks, unit tests, local D1 checks, browser tests, production builds, and dependency audit have been verified.
+**Canonical development and release branch: `main`.** The repository contains the React/Vite dashboard, Hono Worker API, D1 schema and migrations, deterministic agent engine, market-data simulation, and deployment scripts. The web application now consumes synthetic market and agent-signal endpoints; all simulated values are explicitly labelled. Build and runtime verification must be recorded against each release commit.
 
 Phase 0 build and deployment automation uses Cloudflare's native Git integrations, with Wrangler scripts available for manual operation. Phase 1 market-data ingestion and Phase 2 deterministic agent execution are developed together on the release branch. The release uses Cloudflare-native Builds and Pages deployments; it does not depend on GitHub Actions runners. Production D1 migrations and seed have been applied and the Worker has been deployed to `https://agent-arena.agent-arena.workers.dev`. The Pages project `agent-arena-web` is live at `https://agent-arena-web.pages.dev`, using `VITE_API_BASE_URL=https://agent-arena.agent-arena.workers.dev`. The production smoke test was executed from macOS on 31 Dec 2026: 7/7 checks passed, covering API health, D1 health, system status, the five-agent catalogue, version, allowed Pages-origin CORS, and rejection of an unlisted origin. The first scheduled Cron execution and a manual browser check of the published site remain post-deployment checks.
 
-The production deployment on `phase-0-foundation` remains the Phase 0 baseline. Phase 1 market-data ingestion and deterministic agents were merged through PR #3. The synthetic simulation API is now being developed on `phase-1-market-data`; external-provider ingestion is paused pending completion of the simulation-first product. Phase 2 implements five deterministic strategies that evaluate the same frozen market snapshots and persist auditable signals. Prediction publication and scoring remain Phase 3.
+`main` is configured as the Cloudflare Pages production branch. External market-data ingestion remains disabled while the simulation-first product is completed; synthetic simulation endpoints do not consume third-party API quotas. The production Worker remains on the previously verified baseline until the updated simulation API is deployed and smoke-tested. D1 migrations are not applied as part of the web release.
 
 
-## Phase 1 — Market data ingestion (Draft PR #3)
+## Market data providers
 
-**Implementation status:** the provider adapters, D1 ingestion/repositories, read-only API, market-data dashboard views, quality handling and shared snapshots are implemented on `phase-1-market-data`. This branch is under review in [PR #3](https://github.com/coki101/Agent-Arena/pull/3). It is **not deployed**: the Phase 1 D1 migration has not been applied to production and no Phase 1 Worker or Pages release has been made.
+Provider adapters are present for DEX Screener, GeckoTerminal, Jupiter and optional Helius validation. They remain inactive in production while the simulation-first experience is being built. Do not enable scheduled ingestion or apply new D1 migrations until the release is explicitly validated.
 
 Provider scope: DEX Screener profiles/boosts and pair batches, GeckoTerminal new/trending pools and native OHLCV, Jupiter Price V3 cross-checks, and optional Helius SPL Token/Token-2022 mint validation. Snapshots preserve per-provider source observations, on-chain validation and schema version `1.0`. Primary-pool selection requires a positive price observation and sufficiently recent liquidity for that exact token/pool.
 
@@ -76,7 +76,7 @@ API responses use { ok, data|error, meta }. D1 health is only reported as health
 
 ## Product boundaries
 
-Phase 0 does not implement market-data providers, token discovery, prediction generation, autonomous agents, trade execution, or leaderboard metrics. These belong to later roadmap phases. No paid Cloudflare services, paid market-data APIs, or Birdeye dependencies are required by the current Phase 0/Phase 1 design. Agent signals are deterministic research outputs, not financial advice or trade execution. GitHub Actions is not required.
+Agent Arena is paper-only. Simulation results are not live market data, investment advice or evidence of predictive performance. No paid Cloudflare services, paid market-data APIs or Birdeye dependency is required for the simulation-first release.
 
 ## Documentation
 
