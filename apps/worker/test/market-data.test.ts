@@ -240,16 +240,20 @@ describe('Market data quality rules', () => {
     const pools = [
       { address: POOL, dexId: 'raydium', name: null, baseMint: MINT, quoteMint: QUOTE, baseName: null, baseSymbol: null, quoteName: null, quoteSymbol: null, createdAt: null, liquidityUsd: 200, marketCapUsd: null, fdvUsd: null, metadata: {} },
       { address: '7YttLkHDoNj9wyDur5t5Nb7T9KX4uS1g9F5T9b9', dexId: 'orca', name: null, baseMint: MINT, quoteMint: QUOTE, baseName: null, baseSymbol: null, quoteName: null, quoteSymbol: null, createdAt: null, liquidityUsd: 200, marketCapUsd: null, fdvUsd: null, metadata: {} },
-      { address: 'invalid-address', dexId: 'other', name: null, baseMint: MINT, quoteMint: QUOTE, baseName: null, baseSymbol: null, quoteName: null, quoteSymbol: null, createdAt: null, liquidityUsd: 100000, marketCapUsd: null, fdvUsd: null, metadata: {} },
+      { address: 'SysvarRent111111111111111111111111111111111', dexId: 'other', name: null, baseMint: MINT, quoteMint: QUOTE, baseName: null, baseSymbol: null, quoteName: null, quoteSymbol: null, createdAt: null, liquidityUsd: 100000, marketCapUsd: null, fdvUsd: null, metadata: {} },
     ];
     const observations = [
       { mintAddress: MINT, poolAddress: POOL, priceUsd: 1, qualityStatus: 'valid' as const },
       { mintAddress: MINT, poolAddress: '7YttLkHDoNj9wyDur5t5Nb7T9KX4uS1g9F5T9b9', priceUsd: 1, qualityStatus: 'valid' as const },
+      { mintAddress: MINT, poolAddress: 'SysvarRent111111111111111111111111111111111', priceUsd: 3, qualityStatus: 'stale' as const },
     ];
     const selected = selectPrimaryPools([MINT], pools, 100, observations);
     expect(selected.get(MINT)?.poolAddress).toBe(pools.slice(0, 2).map((pool) => pool.address).sort()[0]);
     expect(selected.get(MINT)?.reason).toContain('highest_valid_price_and_liquidity_usd');
     expect(selectPrimaryPools([MINT], pools, 100, []).has(MINT)).toBe(false);
+    expect(selectPrimaryPools([MINT], pools, 100, [
+      { mintAddress: MINT, poolAddress: 'SysvarRent111111111111111111111111111111111', priceUsd: 3, qualityStatus: 'stale' },
+    ]).has(MINT)).toBe(false);
   });
 
   it('checks data freshness without treating missing timestamps as fresh', () => {

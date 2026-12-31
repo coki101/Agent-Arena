@@ -115,6 +115,7 @@ CREATE TABLE IF NOT EXISTS market_snapshots (
   mint_address TEXT NOT NULL REFERENCES tokens(mint_address) ON DELETE CASCADE,
   pool_address TEXT REFERENCES pools(pool_address) ON DELETE SET NULL,
   captured_at TEXT NOT NULL,
+  snapshot_schema_version TEXT NOT NULL DEFAULT '1.0',
   market_json TEXT NOT NULL,
   provenance_json TEXT NOT NULL,
   source_observations_json TEXT NOT NULL DEFAULT '[]',

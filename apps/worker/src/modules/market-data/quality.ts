@@ -48,7 +48,8 @@ export const selectPrimaryPools = (
           Number.isFinite(observation.priceUsd) &&
           observation.priceUsd > 0 &&
           observation.qualityStatus !== 'invalid' &&
-          observation.qualityStatus !== 'unavailable'
+          observation.qualityStatus !== 'unavailable' &&
+          observation.qualityStatus !== 'stale'
         ),
       )
       .sort((a, b) => {

@@ -238,6 +238,7 @@ export interface SnapshotOnChainValidation {
 
 export interface StoredMarketSnapshot {
   id: string;
+  schemaVersion: string;
   poolAddress: string | null;
   capturedAt: string;
   market: {
