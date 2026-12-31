@@ -20,7 +20,7 @@ export interface MarketDataConfig {
   minPrimaryPoolLiquidityUsd: number;
   priceConflictThresholdPercent: number;
   requestTimeoutMs: number;
-  retentionDays: { cache: number; observations: number; usage: number; runs: number };
+  retentionDays: { cache: number; observations: number; usage: number; runs: number; events: number };
 }
 
 const bool = (value: string | undefined, fallback: boolean): boolean => {
@@ -85,6 +85,7 @@ export const getMarketDataConfig = (env: WorkerEnv['Bindings']): MarketDataConfi
       observations: int(env.DATA_OBSERVATION_RETENTION_DAYS, 90, 7, 730),
       usage: int(env.DATA_USAGE_RETENTION_DAYS, 30, 1, 180),
       runs: int(env.DATA_RUN_RETENTION_DAYS, 30, 1, 180),
+      events: int(env.DATA_EVENT_RETENTION_DAYS, 30, 1, 180),
     },
   };
 };
