@@ -287,7 +287,17 @@ describe('Market data quality rules', () => {
 
 describe('Provider HTTP resilience', () => {
   it('persists Retry-After cooldown for HTTP 429', async () => {
-    const setProviderHealth = vi.fn(async () => undefined);
+    const setProviderHealth = vi.fn(async (input: {
+      provider: string;
+      enabled: boolean;
+      status: string;
+      statusCode?: number | null;
+      errorCode?: string | null;
+      cooldownUntil?: string | null;
+      success?: boolean;
+    }) => {
+      void input;
+    });
     const repository = {
       getCache: vi.fn(async () => null),
       getProviderHealth: vi.fn(async () => null),
