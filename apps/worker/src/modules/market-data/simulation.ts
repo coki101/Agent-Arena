@@ -30,6 +30,8 @@ export interface SimulatedMarketResponse {
   scenario: SimulationScenario;
   seed: number;
   generatedAt: string;
+  candleIntervalSeconds: number;
+  historyDurationSeconds: number;
   assets: SimulatedAsset[];
 }
 
@@ -69,7 +71,8 @@ export const createSimulatedMarket = (input: {
 }): SimulatedMarketResponse => {
   const now = input.now ?? Date.now();
   const generatedAt = new Date(now).toISOString();
-  const intervalSeconds = 300;
+  // 48 default candles represent a complete 24-hour history.
+  const intervalSeconds = 1_800;
   const assets = ASSETS.map((asset, assetIndex): SimulatedAsset => {
     const next = random(input.seed + assetIndex * 7919);
     const volatility = scenarioVolatility[input.scenario];
@@ -95,9 +98,12 @@ export const createSimulatedMarket = (input: {
       });
     }
 
-    const first = candles[0]?.open ?? asset.basePrice;
     const last = candles[candles.length - 1]?.close ?? asset.basePrice;
-    const change = ((last - first) / first) * 100;
+    const changeOver = (count: number): number => {
+      const startIndex = Math.max(0, candles.length - count);
+      const start = candles[startIndex]?.open ?? last;
+      return start > 0 ? ((last - start) / start) * 100 : 0;
+    };
     const activity = Math.round(asset.liquidity / 180);
     const buyBias = input.scenario === 'bull' ? 0.64 : input.scenario === 'bear' ? 0.36 : 0.5;
 
@@ -123,7 +129,7 @@ export const createSimulatedMarket = (input: {
         buysH24: Math.round(820 * buyBias),
         sellsH24: Math.round(820 * (1 - buyBias)),
       },
-      priceChanges: { m5: change * 0.04, h1: change * 0.2, h6: change * 0.55, h24: change },
+      priceChanges: { m5: changeOver(1), h1: changeOver(2), h6: changeOver(12), h24: changeOver(48) },
       candles,
     };
   });
@@ -135,6 +141,8 @@ export const createSimulatedMarket = (input: {
     scenario: input.scenario,
     seed: input.seed,
     generatedAt,
+    candleIntervalSeconds: intervalSeconds,
+    historyDurationSeconds: Math.max(0, input.points - 1) * intervalSeconds,
     assets,
   };
 };
