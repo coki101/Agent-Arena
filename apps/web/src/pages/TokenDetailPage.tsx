@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { OhlcvCandle, TokenDetailWithSnapshot } from '@agent-arena/shared';
-import { getPoolOhlcv, getToken } from '../lib/api.js';
+import type { AgentSignal, OhlcvCandle, TokenDetailWithSnapshot } from '@agent-arena/shared';
+import { getPoolOhlcv, getToken, getTokenAgentSignals, getTokenPredictions } from '../lib/api.js';
+import type { TokenPrediction } from '../lib/api.js';
 import { StatusPill } from '../components/StatusPill.js';
 
 interface TokenDetailPageProps {
@@ -35,6 +36,7 @@ export function TokenDetailPage({ mintAddress, onBack }: TokenDetailPageProps) {
     error: string | null;
   } | null>(null);
   const [timeframe, setTimeframe] = useState('minute_5');
+  const [activityResult, setActivityResult] = useState<{ mintAddress: string; signals: AgentSignal[]; predictions: TokenPrediction[]; error: string | null } | null>(null);
 
   const loading = detailResult?.mintAddress !== mintAddress;
   const detail = loading ? null : detailResult?.detail ?? null;
@@ -49,6 +51,10 @@ export function TokenDetailPage({ mintAddress, onBack }: TokenDetailPageProps) {
   const candles = currentOhlcv?.candles ?? [];
   const ohlcvError = currentOhlcv?.error ?? null;
   const ohlcvLoading = ohlcvRequestKey !== null && currentOhlcv === null;
+  const activityLoading = activityResult?.mintAddress !== mintAddress;
+  const activity = activityLoading ? null : activityResult;
+  const signals = activity?.signals ?? [];
+  const predictions = activity?.predictions ?? [];
 
   useEffect(() => {
     let active = true;
@@ -68,6 +74,17 @@ export function TokenDetailPage({ mintAddress, onBack }: TokenDetailPageProps) {
     return () => { active = false; };
   }, [mintAddress]);
 
+  useEffect(() => {
+    let active = true;
+    void Promise.all([getTokenAgentSignals(mintAddress, 25), getTokenPredictions(mintAddress, 50)])
+      .then(([signals, predictions]) => {
+        if (active) setActivityResult({ mintAddress, signals, predictions, error: null });
+      })
+      .catch((reason: unknown) => {
+        if (active) setActivityResult({ mintAddress, signals: [], predictions: [], error: reason instanceof Error ? reason.message : 'Agent activity could not be loaded.' });
+      });
+    return () => { active = false; };
+  }, [mintAddress]);
   useEffect(() => {
     if (!primaryPoolAddress) return;
 
@@ -146,6 +163,54 @@ export function TokenDetailPage({ mintAddress, onBack }: TokenDetailPageProps) {
         ))}
       </div>
 
+      <section className="panel mt-4 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="section-title">Agent Arena activity</h2>
+          <span className="text-xs text-slate-500">{signals.length} signals · {predictions.length} predictions</span>
+        </div>
+        {activityLoading ? (
+          <div className="mt-4 flex items-center gap-2 text-sm text-slate-500"><span className="loading-ring" />Loading agent decisions…</div>
+        ) : activity?.error ? (
+          <p className="mt-4 text-sm text-red-300" role="alert">{activity.error}</p>
+        ) : (
+          <div className="mt-4 grid gap-5 xl:grid-cols-2">
+            <div>
+              <p className="eyebrow">LATEST AGENT SIGNALS</p>
+              {signals.length === 0 ? <p className="mt-3 text-xs text-slate-500">No agent signals have been recorded for this token.</p> : (
+                <div className="mt-2 overflow-x-auto"><table className="w-full min-w-[430px] text-left text-xs">
+                  <thead className="text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="py-2">Agent</th><th className="py-2">Action</th><th className="py-2 text-right">Score</th><th className="py-2 text-right">Confidence</th></tr></thead>
+                  <tbody className="divide-y divide-slate-800/60">{signals.map((signal) => (
+                    <tr key={signal.id}>
+                      <td className="py-2 text-slate-300">{signal.agentId}</td>
+                      <td className={`py-2 font-semibold uppercase ${signal.action === 'bullish' ? 'text-emerald-300' : signal.action === 'bearish' ? 'text-rose-300' : signal.action === 'abstain' ? 'text-amber-300' : 'text-slate-400'}`}>{signal.action}</td>
+                      <td className="py-2 text-right font-mono text-slate-300">{signal.score.toFixed(1)}</td>
+                      <td className="py-2 text-right font-mono text-slate-400">{signal.confidence.toFixed(1)}%</td>
+                    </tr>
+                  ))}</tbody>
+                </table></div>
+              )}
+              {signals[0] && <p className="mt-2 text-[10px] leading-5 text-slate-600">{signals[0].reasonCodes.join(" · ")}</p>}
+            </div>
+            <div>
+              <p className="eyebrow">DIRECTIONAL PREDICTIONS</p>
+              {predictions.length === 0 ? <p className="mt-3 text-xs text-slate-500">No eligible directional predictions have been created yet.</p> : (
+                <div className="mt-2 overflow-x-auto"><table className="w-full min-w-[500px] text-left text-xs">
+                  <thead className="text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="py-2">Agent</th><th className="py-2">Horizon</th><th className="py-2">Direction</th><th className="py-2">Outcome</th><th className="py-2 text-right">Move</th></tr></thead>
+                  <tbody className="divide-y divide-slate-800/60">{predictions.map((prediction) => (
+                    <tr key={prediction.id}>
+                      <td className="py-2 text-slate-300">{prediction.agentId}</td>
+                      <td className="py-2 text-slate-400">{prediction.horizonSeconds >= 3600 ? `${prediction.horizonSeconds / 3600}h` : `${prediction.horizonSeconds / 60}m`}</td>
+                      <td className={`py-2 uppercase ${prediction.direction === 'bullish' ? 'text-emerald-300' : 'text-rose-300'}`}>{prediction.direction}</td>
+                      <td className="py-2 capitalize text-slate-400">{prediction.outcome ?? "pending"}</td>
+                      <td className={`py-2 text-right font-mono ${(prediction.directionalMovePct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{prediction.directionalMovePct === null ? '—' : `${prediction.directionalMovePct >= 0 ? '+' : ''}${prediction.directionalMovePct.toFixed(2)}%`}</td>
+                    </tr>
+                  ))}</tbody>
+                </table></div>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <section className="panel p-5">
           <h2 className="section-title">Token identity</h2>

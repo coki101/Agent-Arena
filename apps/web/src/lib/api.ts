@@ -135,3 +135,14 @@ export const getAgentLeaderboard = (horizonSeconds?: number): Promise<AgentLeade
   const suffix = horizonSeconds === undefined ? '' : `?horizon=${horizonSeconds}`;
   return request<AgentLeaderboardEntry[]>(`/api/performance/leaderboard${suffix}`);
 };
+
+export interface TokenPrediction {
+  id: string; agentId: string; strategyVersion: string; horizonSeconds: number;
+  direction: 'bullish' | 'bearish'; referencePrice: number; targetAt: string; createdAt: string;
+  outcome: 'correct' | 'incorrect' | 'flat' | 'unavailable' | null;
+  observedAt: string | null; observedPrice: number | null; forwardReturnPct: number | null;
+  directionalMovePct: number | null; dataQuality: 'valid' | 'partial' | 'unavailable' | null;
+}
+
+export const getTokenPredictions = (mintAddress: string, limit = 50): Promise<TokenPrediction[]> =>
+  request<TokenPrediction[]>(`/api/tokens/${encodeURIComponent(mintAddress)}/predictions?limit=${limit}`);
