@@ -76,7 +76,7 @@ In the Cloudflare Dashboard:
 4. Set the production branch to `phase-0-foundation` for the initial Phase 0 rollout. After the Phase 0 PR is merged, switch this to `main`.
 5. Set the root directory to / (repository root). The root is needed because npm Workspaces and packages/shared are at the repository root.
 6. Set the build command to: `npm run check` (Cloudflare installs root workspace dependencies from `package-lock.json` before running this command).
-7. Set the deploy command to: `npx wrangler d1 migrations apply agent-arena-db --remote --config apps/worker/wrangler.toml && npm run db:seed:remote && npx wrangler deploy --config apps/worker/wrangler.toml`
+7. Set the deploy command to: `npm run db:migrate:remote && npm run db:seed:remote && npx wrangler deploy --config apps/worker/wrangler.toml`.
 8. Ensure Node.js uses the version pinned in the repository's .nvmrc and the Wrangler config path is the repository-root-relative path shown above. Save and run a build.
 
 Workers Builds uses the Wrangler version set in the root package.json. It runs the build command first and then the deploy command. Do not put wrangler deploy in the build command, or the Worker may deploy twice.
