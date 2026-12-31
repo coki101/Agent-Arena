@@ -28,12 +28,13 @@ export default function App() {
   let page: ReactNode;
   const tokenMatch = path.match(/^\/tokens\/([^/]+)$/);
   if (tokenMatch) {
-    let mintAddress = '';
-    try {
-      mintAddress = decodeURIComponent(tokenMatch[1] ?? '');
-    } catch {
-      mintAddress = '';
-    }
+    const mintAddress = (() => {
+      try {
+        return decodeURIComponent(tokenMatch[1] ?? '');
+      } catch {
+        return '';
+      }
+    })();
     page = mintAddress
       ? <TokenDetailPage mintAddress={mintAddress} onBack={() => navigate('/discover')} />
       : <NotFoundPage onHome={() => navigate('/')} />;
