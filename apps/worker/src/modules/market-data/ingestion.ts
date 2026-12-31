@@ -540,6 +540,7 @@ export const runMarketDataIngestion = async (
           : chosen?.priceUsd !== null && chosen !== undefined && (pool || persistentPool)
             ? (chosen.liquidityUsd === null ? 'partial' : 'valid')
             : 'partial';
+      const onChainValidation = await repository.tokenOnChainValidation(mintAddress);
 
       const snapshot = {
         chainId: 'solana' as const,
@@ -601,7 +602,6 @@ export const runMarketDataIngestion = async (
           qualityStatus: item.qualityStatus,
           qualityFlags: item.qualityFlags,
         }));
-      const onChainValidation = await repository.tokenOnChainValidation(mintAddress);
       await repository.insertSnapshot({
         id: crypto.randomUUID(),
         ingestionRunId: runId,

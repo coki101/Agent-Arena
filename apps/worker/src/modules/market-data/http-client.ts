@@ -14,6 +14,7 @@ export interface ProviderRequestOptions {
   headers?: Record<string, string>;
   method?: 'GET' | 'POST';
   body?: unknown;
+  maxAttempts?: number;
 }
 
 export interface ProviderHttpResult<T> {
@@ -81,7 +82,7 @@ export const requestProviderJson = async <T>(
     throw new ProviderHttpError(options.provider, 'COOLDOWN_ACTIVE', 'Provider cooldown is active.');
   }
 
-  const attempts = 2;
+  const attempts = Math.max(1, Math.min(2, options.maxAttempts ?? 2));
   let lastError: ProviderHttpError | null = null;
 
   for (let attempt = 0; attempt < attempts; attempt += 1) {
@@ -148,7 +149,7 @@ export const requestProviderJson = async <T>(
         break;
       }
 
-      if (response.status >= 500 && attempt === 0) {
+      if (response.status >= 500 && attempt < attempts - 1) {
         await repository.incrementUsageError(options.provider, options.endpoint);
         const backoffMs = 200 * (2 ** attempt) + Math.floor(Math.random() * 150);
         await delay(backoffMs);

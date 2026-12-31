@@ -6,7 +6,7 @@ import { MarketDataRepository } from '../../repository.js';
 import type { NormalizedObservation } from '../../types.js';
 import { isValidSolanaAddress } from '../../normalizers/numbers.js';
 import { jupiterPriceResponseSchema } from './schemas.js';
-import { jupiterPriceToObservation } from '../../normalizers/jupiter.js';
+import { jupiterOmittedToObservation, jupiterPriceToObservation } from '../../normalizers/jupiter.js';
 
 export class JupiterPriceClient {
   private readonly config;
@@ -47,18 +47,18 @@ export class JupiterPriceClient {
         globalBudget: this.config.budget,
         timeoutMs: getMarketDataConfig(this.env).requestTimeoutMs,
         headers: this.config.apiKey ? { 'x-api-key': this.config.apiKey } : {},
+        maxAttempts: 1,
       });
       const parsed = jupiterPriceResponseSchema.safeParse(response.data);
       if (!parsed.success) throw new Error('Jupiter Price V3 response did not match the expected schema.');
 
       lastFetchedAt = response.fetchedAt;
       anyStale = anyStale || response.stale;
-      const responseMints = new Set(Object.keys(parsed.data));
-
       for (const mint of chunk) {
         const price = parsed.data[mint];
         if (!price) {
           omitted.push(mint);
+          observations.push(jupiterOmittedToObservation(mint, response.fetchedAt));
           await this.repository.recordTokenProviderStatus(
             mint,
             'jupiter',
@@ -76,7 +76,6 @@ export class JupiterPriceClient {
       if (offset + 50 < uniqueMints.length) {
         await new Promise((resolve) => setTimeout(resolve, this.config.apiKey ? 1_050 : 2_050));
       }
-      void responseMints;
     }
 
     return { observations, omitted, fetchedAt: lastFetchedAt, stale: anyStale };

@@ -40,3 +40,31 @@ export const jupiterPriceToObservation = (
     },
   };
 };
+
+export const jupiterOmittedToObservation = (
+  mintAddress: string,
+  fetchedAt: string,
+): NormalizedObservation => ({
+  mintAddress,
+  poolAddress: null,
+  provider: 'jupiter',
+  priceUsd: null,
+  priceUsdRaw: null,
+  liquidityUsd: null,
+  marketCapUsd: null,
+  fdvUsd: null,
+  volume: { m5: null, h1: null, h6: null, h24: null },
+  transactions: {
+    buysM5: null, sellsM5: null, buysH1: null, sellsH1: null, buysH24: null, sellsH24: null,
+  },
+  priceChanges: { m5: null, h1: null, h6: null, h24: null },
+  blockId: null,
+  sourceTimestamp: null,
+  fetchedAt,
+  qualityStatus: 'unavailable',
+  qualityFlags: ['PRICE_OMITTED_BY_PROVIDER'],
+  rawPayload: {
+    omitted: true,
+    reason: 'Jupiter does not return a key when no reliable price is available.',
+  },
+});

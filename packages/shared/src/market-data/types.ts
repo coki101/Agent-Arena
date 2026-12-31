@@ -207,6 +207,35 @@ export interface MarketDataProvidersOverview extends MarketDataSystemSummary {
   degradedProviders: MarketDataProvider[];
 }
 
+export interface SnapshotSourceObservation {
+  provider: MarketDataProvider;
+  poolAddress: string | null;
+  priceUsd: number | null;
+  priceUsdRaw: string | null;
+  liquidityUsd: number | null;
+  marketCapUsd: number | null;
+  fdvUsd: number | null;
+  volume: Record<string, number | null>;
+  transactions: Record<string, number | null>;
+  priceChanges: Record<string, number | null>;
+  blockId: number | null;
+  sourceTimestamp: string | null;
+  fetchedAt: string;
+  qualityStatus: DataQualityStatus;
+  qualityFlags: string[];
+}
+
+export interface SnapshotOnChainValidation {
+  validationStatus: TokenValidationStatus;
+  tokenProgram: string | null;
+  decimals: number | null;
+  validatedAt: string | null;
+  supplyRaw: string | null;
+  mintAuthority: string | null;
+  freezeAuthority: string | null;
+  reason: string | null;
+}
+
 export interface StoredMarketSnapshot {
   id: string;
   poolAddress: string | null;
@@ -217,6 +246,8 @@ export interface StoredMarketSnapshot {
     market: NormalizedMarketSnapshot['market'];
   };
   provenance: NormalizedMarketSnapshot['provenance'];
+  sourceObservations: SnapshotSourceObservation[];
+  onChainValidation: SnapshotOnChainValidation | null;
   qualityStatus: DataQualityStatus;
   qualityFlags: string[];
 }

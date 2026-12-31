@@ -117,6 +117,8 @@ CREATE TABLE IF NOT EXISTS market_snapshots (
   captured_at TEXT NOT NULL,
   market_json TEXT NOT NULL,
   provenance_json TEXT NOT NULL,
+  source_observations_json TEXT NOT NULL DEFAULT '[]',
+  onchain_validation_json TEXT,
   quality_status TEXT NOT NULL CHECK (quality_status IN ('valid', 'partial', 'stale', 'conflicted', 'invalid', 'unavailable')),
   quality_flags_json TEXT NOT NULL DEFAULT '[]'
 );
