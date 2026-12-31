@@ -121,17 +121,18 @@ From the repository root, run the production smoke test:
 node scripts/smoke-test-production.mjs
 ~~~
 
-It checks the five public API endpoints, confirms the five seeded agents, and verifies that CORS permits the Pages origin while rejecting an unlisted origin. Override `API_BASE_URL` or `PAGES_ORIGIN` when testing a different deployment.
+It checks the five public API endpoints, confirms the five seeded agents, and verifies that CORS permits the Pages origin while rejecting an unlisted origin. Override `API_BASE_URL` or `PAGES_ORIGIN` when testing a different deployment. The owner executed it from macOS on 31 Dec 2026 and confirmed **7/7 checks passed**.
 
-- [ ] GET /api/health returns HTTP 200.
-- [ ] GET /api/health/database returns HTTP 200 and confirms the real D1 query.
-- [ ] GET /api/system/status reports the environment and separate API, D1, and Workers AI binding state.
-- [ ] GET /api/agents returns exactly five pending catalogue entries.
-- [ ] The Pages dashboard loads all five routes.
-- [ ] The browser can reach the Worker API from the Pages origin.
-- [ ] The scheduled trigger appears in Worker settings and records its first execution after the next 03:00 UTC run.
+- [x] GET /api/health returns HTTP 200.
+- [x] GET /api/health/database returns HTTP 200 and confirms the real D1 query.
+- [x] GET /api/system/status reports the environment and separate API, D1, and Workers AI binding state.
+- [x] GET /api/agents returns exactly five pending catalogue entries.
+- [ ] Manually open the production Pages dashboard and confirm all five routes render correctly.
+- [x] The Worker CORS preflight allows the Pages origin and rejects an unlisted origin.
+- [x] The scheduled trigger appears in Worker settings.
+- [ ] Confirm its first execution is recorded after the next 03:00 UTC run.
 
-No production deployment is claimed until these checks have been executed against the actual Cloudflare account.
+Production deployment, API health, D1 health, agent catalogue, version, and CORS checks were verified against the actual Cloudflare account. The manual production UI check and first scheduled Cron record are still outstanding.
 
 ## Rollback
 

@@ -17,7 +17,7 @@ No wallet connection or real trading is required.
 
 ## Phase 0 — Foundation
 
-**Implementation status: foundation code and local validation are complete on `phase-0-foundation`; production D1, Worker, and Pages deployments are live. Public HTTP and browser-to-API checks remain.**
+**Implementation status: Phase 0 foundation is implemented, deployed, and production API/CORS smoke-tested successfully (7/7 checks on 31 Dec 2026).**
 
 - [x] Establish npm Workspaces and frontend/backend/shared separation.
 - [x] Add React/Vite/TypeScript frontend and the five route shells.
@@ -33,7 +33,9 @@ No wallet connection or real trading is required.
 - [x] Run lint, typecheck, unit tests, local D1 migrations/seed, browser tests, production builds, and dependency audit successfully.
 - [x] Apply migrations and seed to production D1; deploy the connected Worker; create and connect the Pages project.
 - [x] Complete the first Pages Git deployment and publish the frontend on `agent-arena-web.pages.dev`.
-- [ ] Verify public API endpoints and browser-to-API CORS against production.
+- [x] Verify public API endpoints, seeded agent catalogue, and Pages-origin CORS against production (7/7 smoke checks passed on 31 Dec 2026).
+- [ ] Open the production Pages dashboard in a browser and confirm all five routes render correctly.
+- [ ] Observe the first scheduled 03:00 UTC Cron execution and confirm its record in D1.
 
 Exit criteria: clean install, local development and both deployments work; no paid services are required.
 
