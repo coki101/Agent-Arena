@@ -1,0 +1,22 @@
+name = "agent-arena"
+main = "src/index.ts"
+compatibility_date = "2026-12-31"
+workers_dev = true
+preview_urls = false
+
+[vars]
+APP_ENV = "production"
+APP_VERSION = "0.1.0"
+ALLOWED_ORIGINS = "https://agent-arena-web.pages.dev"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "agent-arena-db"
+database_id = "262558ed-3973-4ec8-88fc-4a9597f43c45"
+migrations_dir = "../../migrations"
+
+[ai]
+binding = "AI"
+
+[triggers]
+crons = ["0 3 * * *"]

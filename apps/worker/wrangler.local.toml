@@ -1,0 +1,15 @@
+name = "agent-arena-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+APP_ENV = "development"
+APP_VERSION = "0.1.0"
+ALLOWED_ORIGINS = "http://127.0.0.1:5173,http://localhost:5173"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "agent-arena-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "../../migrations"

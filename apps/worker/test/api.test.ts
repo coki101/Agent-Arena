@@ -1,0 +1,127 @@
+import { describe, expect, it, vi } from 'vitest';
+import { AGENT_CATALOG, systemStatusSchema } from '@agent-arena/shared';
+import type { Agent, ApiSuccess, SystemStatus } from '@agent-arena/shared';
+import { app } from '../src/index.js';
+
+const createEnv = (databaseResult: { ok: number } | null = { ok: 1 }) => {
+  const database = {
+    prepare: vi.fn(() => ({
+      first: vi.fn(async () => databaseResult),
+    })),
+  } as unknown as D1Database;
+
+  return {
+    DB: database,
+    AI: undefined,
+    APP_ENV: 'test',
+    APP_VERSION: '0.1.0',
+    ALLOWED_ORIGINS: 'http://localhost:5173',
+  };
+};
+
+type HealthData = {
+  status: 'healthy';
+  application: 'agent-arena';
+  timestampUtc: string;
+  runtime: 'cloudflare-workers';
+};
+
+type DatabaseHealthData = {
+  status: 'healthy';
+  message: string;
+};
+
+type VersionData = {
+  application: 'agent-arena';
+  version: string;
+  environment: string;
+};
+
+describe('Agent Arena API', () => {
+  it('returns API health with UTC timestamp and runtime metadata', async () => {
+    const response = await app.request('/api/health', {}, createEnv());
+    const body = (await response.json()) as ApiSuccess<HealthData>;
+
+    expect(response.status).toBe(200);
+    expect(body).toMatchObject({
+      ok: true,
+      data: { status: 'healthy', runtime: 'cloudflare-workers' },
+      meta: { version: '0.1.0', environment: 'test' },
+    });
+    expect(new Date(body.data.timestampUtc).toISOString()).toBe(body.data.timestampUtc);
+  });
+
+  it('checks D1 with a prepared SELECT and reports success only on result', async () => {
+    const env = createEnv();
+    const response = await app.request('/api/health/database', {}, env);
+    const body = (await response.json()) as ApiSuccess<DatabaseHealthData>;
+
+    expect(response.status).toBe(200);
+    expect(body.data.status).toBe('healthy');
+    expect(env.DB.prepare).toHaveBeenCalledWith('SELECT 1 AS ok');
+  });
+
+  it('returns 503 when D1 does not return the expected result', async () => {
+    const response = await app.request('/api/health/database', {}, createEnv(null));
+    const body = await response.json();
+
+    expect(response.status).toBe(503);
+    expect(body).toMatchObject({
+      ok: false,
+      error: { code: 'DATABASE_UNAVAILABLE' },
+    });
+  });
+
+  it('returns system health and does not infer Workers AI availability', async () => {
+    const response = await app.request('/api/system/status', {}, createEnv());
+    const body = (await response.json()) as ApiSuccess<SystemStatus>;
+
+    expect(response.status).toBe(200);
+    expect(systemStatusSchema.parse(body.data).workersAI).toEqual({
+      configured: false,
+      inferenceChecked: false,
+    });
+  });
+
+  it('returns the five configured agents without fabricated execution data', async () => {
+    const response = await app.request('/api/agents', {}, createEnv());
+    const body = (await response.json()) as ApiSuccess<Agent[]>;
+
+    expect(response.status).toBe(200);
+    expect(body.data).toHaveLength(5);
+    expect(body.data.map((agent: { id: string }) => agent.id)).toEqual(
+      AGENT_CATALOG.map((agent) => agent.id),
+    );
+    expect(body.data.every((agent: { status: string }) => agent.status === 'pending')).toBe(true);
+  });
+
+  it('returns application version', async () => {
+    const response = await app.request('/api/version', {}, createEnv());
+    const body = (await response.json()) as ApiSuccess<VersionData>;
+
+    expect(response.status).toBe(200);
+    expect(body.data).toEqual({
+      application: 'agent-arena',
+      version: '0.1.0',
+      environment: 'test',
+    });
+  });
+
+  it('uses a consistent JSON 404 response', async () => {
+    const response = await app.request('/api/unknown', {}, createEnv());
+    const body = await response.json();
+
+    expect(response.status).toBe(404);
+    expect(body).toMatchObject({ ok: false, error: { code: 'NOT_FOUND' } });
+  });
+
+  it('does not grant CORS access to unlisted origins', async () => {
+    const response = await app.request(
+      '/api/health',
+      { headers: { Origin: 'https://untrusted.example' } },
+      createEnv(),
+    );
+
+    expect(response.headers.get('access-control-allow-origin')).not.toBe('https://untrusted.example');
+  });
+});
