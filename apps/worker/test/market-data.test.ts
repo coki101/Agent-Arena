@@ -471,6 +471,7 @@ describe('Full market-data ingestion vertical slice', () => {
       )),
       updateObservationQuality: vi.fn(async () => undefined),
       insertDiscrepancy: vi.fn(async () => undefined),
+      primaryPoolDataForMint: vi.fn(async () => null),
       primaryPools: vi.fn(async () => [{ mintAddress: MINT, poolAddress: POOL, tokenSide: 'base' as const }]),
       tokenOnChainValidation: vi.fn(async () => ({
         validationStatus: 'valid' as const,
