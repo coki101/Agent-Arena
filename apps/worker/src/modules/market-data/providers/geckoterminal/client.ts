@@ -1,7 +1,7 @@
 import type { WorkerEnv } from '../../../../env.js';
 import { getMarketDataConfig } from '../../config.js';
 import { requestProviderJson } from '../../http-client.js';
-import { MarketDataRepository } from '../../repository.js';
+import type { MarketDataRepository } from '../../repository.js';
 import type { NormalizedCandle } from '../../types.js';
 import { geckoOhlcvToCandles, geckoResourcesToData, geckoTimeframeParameters } from '../../normalizers/geckoterminal.js';
 
