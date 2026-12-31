@@ -571,7 +571,12 @@ export class MarketDataRepository {
       });
 
     const latest = [...fetchedObservations]
-      .filter((item) => item.liquidityUsd !== null)
+      .filter((item) =>
+        item.liquidityUsd !== null &&
+        item.qualityStatus !== 'stale' &&
+        item.qualityStatus !== 'invalid' &&
+        item.qualityStatus !== 'unavailable'
+      )
       .sort((a, b) => Date.parse(b.fetchedAt) - Date.parse(a.fetchedAt))[0];
 
     return {
