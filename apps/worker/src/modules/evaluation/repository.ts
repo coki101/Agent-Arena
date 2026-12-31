@@ -117,6 +117,36 @@ export class PredictionRepository {
     return { evaluated, unavailable };
   }
 
+  async forToken(mintAddress: string, limit = 50) {
+    interface PredictionHistoryRow {
+      id: string; agent_id: string; strategy_version: string; horizon_seconds: number;
+      direction: 'bullish' | 'bearish'; reference_price: string; target_at: string; created_at: string;
+      outcome: 'correct' | 'incorrect' | 'flat' | 'unavailable' | null;
+      observed_at: string | null; observed_price: string | null; forward_return_pct: number | null;
+      data_quality: 'valid' | 'partial' | 'unavailable' | null;
+    }
+    const rows = await this.db.prepare(`
+      SELECT p.id, p.agent_id, p.strategy_version, p.horizon_seconds, p.direction,
+        p.reference_price, p.target_at, p.created_at,
+        e.outcome, e.observed_at, e.observed_price, e.forward_return_pct, e.data_quality
+      FROM predictions p
+      LEFT JOIN prediction_evaluations e ON e.prediction_id = p.id
+      WHERE p.mint_address = ?
+      ORDER BY p.created_at DESC, p.horizon_seconds ASC
+      LIMIT ?
+    `).bind(mintAddress, limit).all<PredictionHistoryRow>();
+    return (rows.results ?? []).map((row) => ({
+      id: row.id, agentId: row.agent_id, strategyVersion: row.strategy_version,
+      horizonSeconds: row.horizon_seconds, direction: row.direction,
+      referencePrice: Number(row.reference_price), targetAt: row.target_at, createdAt: row.created_at,
+      outcome: row.outcome, observedAt: row.observed_at,
+      observedPrice: row.observed_price === null ? null : Number(row.observed_price),
+      forwardReturnPct: row.forward_return_pct,
+      directionalMovePct: row.forward_return_pct === null ? null : row.direction === 'bearish' ? -row.forward_return_pct : row.forward_return_pct,
+      dataQuality: row.data_quality,
+    }));
+  }
+
   async leaderboard(horizonSeconds?: number) {
     const rows = await this.db.prepare(`
       SELECT p.agent_id, p.horizon_seconds,
