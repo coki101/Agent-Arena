@@ -36,7 +36,7 @@ export function AppShell({ currentPath, onNavigate, children }: AppShellProps) {
         <p className="eyebrow px-3 pb-3">WORKSPACE</p>
         <nav className="nav-list" aria-label="Main navigation">
           {navigation.map((item) => {
-            const active = currentPath === item.href;
+            const active = currentPath === item.href || (item.href === '/discover' && currentPath.startsWith('/tokens/'));
             return (
               <a
                 key={item.href}
@@ -60,7 +60,7 @@ export function AppShell({ currentPath, onNavigate, children }: AppShellProps) {
           <p className="mt-3 text-xs leading-5 text-slate-600">
             Research and evaluation only. No wallet access or trade execution.
           </p>
-          <p className="mt-6 text-[10px] tracking-[0.18em] text-slate-700">BUILD 0.1.0 · PHASE 0</p>
+          <p className="mt-6 text-[10px] tracking-[0.18em] text-slate-700">BUILD 0.1.0 · PHASE 1</p>
         </div>
       </aside>
 
@@ -73,7 +73,7 @@ export function AppShell({ currentPath, onNavigate, children }: AppShellProps) {
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <span className="live-dot" />
-            <span>FOUNDATION MODE</span>
+            <span>MARKET DATA FOUNDATION</span>
           </div>
         </header>
         <main className="main-content">{children}</main>

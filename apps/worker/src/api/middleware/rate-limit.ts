@@ -1,40 +1,32 @@
 import type { MiddlewareHandler } from 'hono';
 import type { WorkerEnv } from '../../env.js';
+import { MarketDataRepository } from '../../modules/market-data/repository.js';
 import { failure } from '../../utils/responses.js';
 
-interface RateWindow {
-  count: number;
-  expiresAt: number;
-}
+const LIMIT_PER_MINUTE = 120;
 
-const windows = new Map<string, RateWindow>();
-const LIMIT = 120;
-const WINDOW_MS = 60_000;
-const MAX_TRACKED_ADDRESSES = 2_000;
+const hashClient = async (value: string): Promise<string> => {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)]
+    .slice(0, 16)
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
+};
 
 export const publicRateLimit: MiddlewareHandler<WorkerEnv> = async (c, next) => {
-  const now = Date.now();
-  const address = c.req.header('CF-Connecting-IP') ?? 'unknown';
-  const current = windows.get(address);
+  const clientAddress = c.req.header('CF-Connecting-IP') ?? 'unknown';
+  const clientHash = await hashClient(clientAddress);
 
-  if (!current || current.expiresAt <= now) {
-    windows.set(address, { count: 1, expiresAt: now + WINDOW_MS });
-  } else if (current.count >= LIMIT) {
-    c.header('Retry-After', String(Math.ceil((current.expiresAt - now) / 1000)));
-    return failure(c, 'RATE_LIMITED', 'Request limit exceeded. Try again shortly.', 429);
-  } else {
-    current.count += 1;
-  }
-
-  if (windows.size > MAX_TRACKED_ADDRESSES) {
-    for (const [key, value] of windows) {
-      if (value.expiresAt <= now) windows.delete(key);
+  try {
+    const repository = new MarketDataRepository(c.env.DB);
+    const allowed = await repository.incrementApiRateLimit(clientHash, 'public-api', LIMIT_PER_MINUTE);
+    if (!allowed) {
+      c.header('Retry-After', '60');
+      return failure(c, 'RATE_LIMITED', 'Request limit exceeded. Try again shortly.', 429);
     }
-
-    if (windows.size > MAX_TRACKED_ADDRESSES) {
-      const oldestAddress = windows.keys().next().value;
-      if (oldestAddress) windows.delete(oldestAddress);
-    }
+  } catch {
+    // Keep health endpoints reachable during database degradation; D1 health reports the failure.
+    c.header('X-Rate-Limit-Degraded', 'true');
   }
 
   await next();

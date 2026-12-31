@@ -38,7 +38,8 @@
     "db:seed:remote": "wrangler d1 execute agent-arena-db --remote --file=scripts/seed.sql --config apps/worker/wrangler.toml",
     "db:verify:local": "node scripts/verify-db.mjs",
     "deploy:worker": "node scripts/deploy-worker.mjs",
-    "deploy:pages": "node scripts/deploy-pages.mjs"
+    "deploy:pages": "node scripts/deploy-pages.mjs",
+    "providers:check": "node scripts/check-data-providers.mjs"
   },
   "dependencies": {
     "@agent-arena/shared": "0.1.0",

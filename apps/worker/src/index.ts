@@ -5,6 +5,7 @@ import { agentsRoutes } from './api/routes/agents.js';
 import { healthRoutes } from './api/routes/health.js';
 import { systemRoutes } from './api/routes/system.js';
 import { versionRoutes } from './api/routes/version.js';
+import { dataRoutes } from './api/routes/data.js';
 import { handleError } from './api/middleware/errors.js';
 import { requestLogging } from './api/middleware/logging.js';
 import { publicRateLimit } from './api/middleware/rate-limit.js';
@@ -32,6 +33,7 @@ app.route('/api', healthRoutes);
 app.route('/api', agentsRoutes);
 app.route('/api', systemRoutes);
 app.route('/api', versionRoutes);
+app.route('/api', dataRoutes);
 
 app.notFound((c) => failure(c, 'NOT_FOUND', 'The requested endpoint does not exist.', 404));
 app.onError(handleError);

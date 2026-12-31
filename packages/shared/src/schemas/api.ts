@@ -30,6 +30,29 @@ export const systemStatusSchema = z.object({
   }),
   environment: z.string(),
   lastCheckedAt: z.string().datetime(),
+  marketData: z.object({
+    enabled: z.boolean(),
+    lastRunAt: z.string().datetime().nullable(),
+    lastRunStatus: z.string().nullable(),
+    tokensCount: z.number().int().nonnegative(),
+    poolsCount: z.number().int().nonnegative(),
+    observationsCount: z.number().int().nonnegative(),
+    providers: z.array(z.object({
+      provider: z.enum(['dexscreener', 'geckoterminal', 'jupiter', 'helius']),
+      enabled: z.boolean(),
+      status: z.enum(['healthy', 'degraded', 'disabled', 'missing_credentials', 'rate_limited', 'unavailable', 'unknown']),
+      credentials: z.enum(['present', 'missing', 'not_required']),
+      lastRequestAt: z.string().datetime().nullable(),
+      lastSuccessAt: z.string().datetime().nullable(),
+      lastErrorAt: z.string().datetime().nullable(),
+      lastStatusCode: z.number().int().nullable(),
+      lastErrorCode: z.string().nullable(),
+      consecutiveErrors: z.number().int().nonnegative(),
+      cooldownUntil: z.string().datetime().nullable(),
+      requestsLastHour: z.number().int().nonnegative(),
+      rateLimitsLastHour: z.number().int().nonnegative(),
+    })),
+  }).optional(),
 });
 
 export const apiSuccessSchema = <T extends z.ZodType>(dataSchema: T) =>

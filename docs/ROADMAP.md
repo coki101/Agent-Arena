@@ -112,3 +112,9 @@ Exit criteria: LLM enriches the product but cannot block ingestion, deterministi
 - [ ] Publish paper-only disclaimer.
 
 Exit criteria: stable free-tier operation with visible freshness, failures, and quota usage.
+
+## Phase 1 gates
+
+- [ ] Complete Phase 1 local D1 migration verification and the fixture-driven full pipeline test.
+- [ ] Complete Phase 1 provider connectivity checks and browser E2E tests.
+- [ ] Deploy Phase 1 only after PR review and approval; apply migration `0002_market_data.sql` to production D1.
