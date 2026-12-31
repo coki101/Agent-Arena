@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { WorkerEnv } from '../../../../env.js';
 import { getMarketDataConfig } from '../../config.js';
 import { requestProviderJson } from '../../http-client.js';
-import { MarketDataRepository } from '../../repository.js';
+import type { MarketDataRepository } from '../../repository.js';
 import { isValidSolanaAddress } from '../../normalizers/numbers.js';
 import { dexBoostSchema, dexPairSchema, dexTokenProfileSchema } from './schemas.js';
 import type { DiscoveryCandidate, NormalizedPool, NormalizedObservation } from '../../types.js';
