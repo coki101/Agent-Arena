@@ -21,6 +21,7 @@ export function InfrastructureStatus({ detailed = false }: InfrastructureStatusP
   const [status, setStatus] = useState<SystemStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [now, setNow] = useState(0);
 
   useEffect(() => {
     let mounted = true;
@@ -29,6 +30,7 @@ export function InfrastructureStatus({ detailed = false }: InfrastructureStatusP
       try {
         const nextStatus = await getSystemStatus();
         if (mounted) {
+          setNow(Date.now());
           setStatus(nextStatus);
           setError(null);
         }
@@ -179,7 +181,7 @@ export function InfrastructureStatus({ detailed = false }: InfrastructureStatusP
                         Last error: {provider.lastErrorCode}{provider.lastStatusCode ? ` (HTTP ${provider.lastStatusCode})` : ''}
                       </p>
                     )}
-                    {provider.cooldownUntil && Date.parse(provider.cooldownUntil) > Date.now() && (
+                    {provider.cooldownUntil && Date.parse(provider.cooldownUntil) > now && (
                       <p className="mt-2 text-[10px] text-amber-300">Cooldown until {new Date(provider.cooldownUntil).toLocaleString()}</p>
                     )}
                   </div>
