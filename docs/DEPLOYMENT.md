@@ -44,7 +44,7 @@ npx wrangler d1 migrations list agent-arena-db --remote --config apps/worker/wra
 
 ## 2. Deploy the Worker
 
-The Worker name in the Cloudflare dashboard must be agent-arena-api, matching wrangler.toml.
+The Worker name in the Cloudflare dashboard must be agent-arena, matching wrangler.toml.
 
 Manual first deployment:
 
@@ -52,7 +52,7 @@ Manual first deployment:
 npm run deploy:worker
 ~~~
 
-Wrangler deploys the Hono Worker. Note the assigned workers.dev URL, for example https://agent-arena-api.<your-subdomain>.workers.dev.
+Wrangler deploys the Hono Worker. Note the assigned workers.dev URL, for example https://agent-arena.agent-arena.workers.dev.
 
 Verify the API:
 
@@ -70,26 +70,26 @@ The database endpoint must return a non-2xx response if D1 cannot answer the pre
 
 In the Cloudflare Dashboard:
 
-1. Open Workers & Pages and select the agent-arena-api Worker.
+1. Open Workers & Pages and select the agent-arena Worker.
 2. Open Settings → Builds → Connect.
 3. Connect the GitHub account and select coki101/Agent-Arena.
-4. Set the production branch to main.
+4. Set the production branch to `phase-0-foundation` for the initial Phase 0 rollout. After the Phase 0 PR is merged, switch this to `main`.
 5. Set the root directory to / (repository root). The root is needed because npm Workspaces and packages/shared are at the repository root.
-6. Set the build command to: npm ci && npm run typecheck && npm test
-7. Set the deploy command to: npx wrangler deploy --config apps/worker/wrangler.toml
+6. Set the build command to: `npm ci && npm run check`
+7. Set the deploy command to: `npx wrangler d1 migrations apply agent-arena-db --remote --config apps/worker/wrangler.toml && npm run db:seed:remote && npx wrangler deploy --config apps/worker/wrangler.toml`
 8. Ensure Node.js uses the version pinned in the repository's .nvmrc and the Wrangler config path is the repository-root-relative path shown above. Save and run a build.
 
 Workers Builds uses the Wrangler version set in the root package.json. It runs the build command first and then the deploy command. Do not put wrangler deploy in the build command, or the Worker may deploy twice.
 
-Use only the main branch for production. Disable preview builds initially if preview-specific D1 bindings and variables have not been configured.
+The existing Worker connected to Builds is named `agent-arena`; keep this name aligned with `apps/worker/wrangler.toml` to avoid deploying a second script. Disable Worker Previews until a separate preview D1 database and variables are configured. The Phase 0 branch is temporarily the production branch; switch to `main` after merging the Phase 0 PR.
 
 ## 3. Deploy Cloudflare Pages
 
 In the Cloudflare Dashboard:
 
 1. Open Workers & Pages → Create application → Pages → Connect to Git.
-2. Connect coki101/Agent-Arena.
-3. Set the production branch to main.
+2. Connect `coki101/Agent-Arena` and name the Pages project `agent-arena-web`.
+3. Set the production branch to `phase-0-foundation` for the initial Phase 0 rollout; switch to `main` after the Phase 0 PR is merged.
 4. Set the root directory to / (repository root).
 5. Set the build command to: npm ci && npm run build:web
 6. Set the build output directory to: apps/web/dist
@@ -97,7 +97,7 @@ In the Cloudflare Dashboard:
 8. Set the build environment variable VITE_API_BASE_URL to the Worker HTTPS origin from the previous step.
 9. Save and deploy.
 
-The Pages build installs npm workspace dependencies from the repository root. Do not set apps/web as the root directory, because that would hide the shared workspace and root dependency configuration.
+Set `VITE_API_BASE_URL` to `https://agent-arena.agent-arena.workers.dev`. The Worker CORS allowlist is configured for `https://agent-arena-web.pages.dev`. The Pages build installs npm workspace dependencies from the repository root. Do not set apps/web as the root directory, because that would hide the shared workspace and root dependency configuration.
 
 Set the Worker's ALLOWED_ORIGINS variable in wrangler.toml to the exact Pages origin, such as https://<pages-project>.pages.dev, then redeploy the Worker. Add a custom domain origin only when it is actually configured.
 
