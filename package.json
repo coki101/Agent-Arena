@@ -41,7 +41,8 @@
     "deploy:pages": "node scripts/deploy-pages.mjs",
     "providers:check": "node scripts/check-data-providers.mjs",
     "test:evaluation": "vitest run apps/worker/src/modules/evaluation/engine.test.ts",
-    "verify:web": "npm run build:web && npm run typecheck"
+    "verify:web": "npm run build:web && npm run typecheck",
+    "verify:hybrid": "npm run typecheck && npm run test:evaluation && npm run build:web"
   },
   "dependencies": {
     "@agent-arena/shared": "0.1.0",
