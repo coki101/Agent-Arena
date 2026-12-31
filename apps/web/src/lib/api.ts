@@ -67,3 +67,35 @@ export const getSimulationMarket = (scenario: SimulationMarket['scenario'], seed
   request(`/api/simulation/market?scenario=${scenario}&seed=${seed}`);
 export const getSimulationSignals = (scenario: SimulationMarket['scenario'], seed = 42) =>
   request<{ source: string; isSimulated: true; scenario: string; seed: number; generatedAt: string; disclaimer: string; signals: AgentSignal[] }>(`/api/simulation/agents?scenario=${scenario}&seed=${seed}`);
+
+export interface SimulationLeaderboardRow {
+  agentId: 'SCOUT' | 'ORACLE' | 'SENTINEL' | 'MOMENTUM' | 'CONTRARIAN';
+  evaluatedSignals: number;
+  correctSignals: number;
+  profitableAfterFees: number;
+  accuracyPct: number;
+  positiveAfterFeesPct: number;
+  averageConfidencePct: number;
+  averageDirectionalReturnPct: number;
+  averageNetEdgePct: number;
+  rankScorePct: number;
+}
+export interface SimulationLeaderboard {
+  source: 'agent-arena-walk-forward-simulator';
+  isSimulated: true;
+  scenario: SimulationMarket['scenario'];
+  seed: number;
+  horizonCandles: number;
+  horizonMinutes: number;
+  candleIntervalSeconds: number;
+  evaluatedAssets: number;
+  evaluationWindow: string;
+  simulatedRoundTripFeesPct: number;
+  generatedAt: string;
+  disclaimer: string;
+  results: SimulationLeaderboardRow[];
+}
+export const getSimulationLeaderboard = (
+  scenario: SimulationMarket['scenario'], seed = 42, horizon = 4,
+): Promise<SimulationLeaderboard> =>
+  request(`/api/simulation/leaderboard?scenario=${scenario}&seed=${seed}&horizon=${horizon}`);
