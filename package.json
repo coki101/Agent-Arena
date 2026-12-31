@@ -40,7 +40,8 @@
     "deploy:worker": "node scripts/deploy-worker.mjs",
     "deploy:pages": "node scripts/deploy-pages.mjs",
     "providers:check": "node scripts/check-data-providers.mjs",
-    "test:evaluation": "vitest run apps/worker/src/modules/evaluation/engine.test.ts"
+    "test:evaluation": "vitest run apps/worker/src/modules/evaluation/engine.test.ts",
+    "verify:web": "npm run build:web"
   },
   "dependencies": {
     "@agent-arena/shared": "0.1.0",
