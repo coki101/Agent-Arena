@@ -354,7 +354,7 @@ export const runMarketDataIngestion = async (
       selectionObservations,
     );
     for (const [mintAddress, selected] of primary) {
-      await repository.setPrimaryPool(mintAddress, selected.poolAddress, selected.reason, new Date().toISOString());
+      await repository.setPrimaryPool(mintAddress, selected.poolAddress, selected.reason);
     }
     metrics.poolsDiscovered = pools.length;
 
