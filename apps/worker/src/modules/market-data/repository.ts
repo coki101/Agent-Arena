@@ -1193,6 +1193,12 @@ export class MarketDataRepository {
             WHEN o.quality_status IN ('invalid', 'unavailable', 'stale') THEN 1
             ELSE 0
           END ASC,
+          CASE
+            WHEN o.price_usd IS NOT NULL
+              AND o.liquidity_usd IS NOT NULL
+              AND json_extract(o.volume_json, '$.h24') IS NOT NULL THEN 0
+            ELSE 1
+          END ASC,
           o.fetched_at DESC,
           o.id DESC
         LIMIT 1

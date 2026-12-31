@@ -131,7 +131,7 @@ describe('Market snapshot history API', () => {
   it('returns paginated snapshots using the documented response contract', async () => {
     const snapshotRow = {
       id: 'snapshot-001',
-      pool_address: POOL_ADDRESS_FIXTURE,
+      pool_address: '58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2',
       captured_at: '2026-12-31T10:00:00.000Z',
       snapshot_schema_version: '1.0',
       market_json: JSON.stringify({ token: { mintAddress: 'DezXAZ8z7PnrnRJjz3wXBoRgixCaZz8wY6rKjZn3HCzX' }, pool: null, market: { priceUsd: 0.001 } }),
