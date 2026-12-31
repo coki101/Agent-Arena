@@ -1,73 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { Agent, AgentSignal } from '@agent-arena/shared';
-import { getAgents, getLatestAgentSignals } from '../lib/api.js';
-
+import { useEffect, useState } from 'react';
+import type { Agent } from '@agent-arena/shared';
+import { getAgents, getSimulationSignals } from '../lib/api.js';
 export function AgentsPage() {
-  const [agents, setAgents] = useState<Agent[] | null>(null);
-  const [signals, setSignals] = useState<AgentSignal[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    let mounted = true;
-    void Promise.all([getAgents(), getLatestAgentSignals()])
-      .then(([catalogue, latest]) => {
-        if (!mounted) return;
-        setAgents(catalogue);
-        setSignals(latest);
-      })
-      .catch((reason: unknown) => {
-        if (mounted) setError(reason instanceof Error ? reason.message : 'Unable to load agent state.');
-      });
-    return () => { mounted = false; };
-  }, []);
-  const latestByAgent = useMemo(() => new Map(signals.map((signal) => [signal.agentId, signal])), [signals]);
-  const timeLabel = (value: string): string => new Date(value).toLocaleString();
-
-  return (
-    <div className="page-enter">
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">WORKSPACE / 02</p>
-          <h1 className="page-title">Agents</h1>
-          <p className="page-description">Five deterministic strategies evaluating the same frozen market snapshots.</p>
-        </div>
-        <span className="phase-label">STRATEGIES ACTIVE</span>
-      </div>
-      {error && <div className="panel mb-4 p-4 text-sm text-red-300" role="alert">Agent data unavailable: {error}</div>}
-      {!agents && !error && <div className="panel p-5 text-sm text-slate-400">Loading agent strategies…</div>}
-      {agents && (
-        <div className="grid gap-3 lg:grid-cols-2">
-          {agents.map((agent, index) => {
-            const signal = latestByAgent.get(agent.id);
-            return (
-              <article className="panel p-5" key={agent.id}>
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <span className="agent-index">{String(index + 1).padStart(2, '0')}</span>
-                    <div><h2 className="text-base font-semibold tracking-wide text-white">{agent.name}</h2><p className="mt-1 text-[11px] text-slate-600">STRATEGY {agent.strategyVersion}</p></div>
-                  </div>
-                  <span className="rounded border border-emerald-500/20 px-2 py-1 text-[10px] uppercase tracking-wider text-emerald-300">{agent.status}</span>
-                </div>
-                <p className="mt-4 text-sm leading-6 text-slate-400">{agent.description}</p>
-                <div className="mt-5 border-t border-white/[0.06] pt-4">
-                  {signal ? (
-                    <>
-                      <div className="flex flex-wrap items-end justify-between gap-3">
-                        <div>
-                          <p className="eyebrow">LATEST SIGNAL · {signal.symbol ?? signal.mintAddress.slice(0, 6)}</p>
-                          <p className={`mt-1 text-lg font-semibold uppercase ${signal.action === 'bullish' ? 'text-emerald-300' : signal.action === 'bearish' ? 'text-rose-300' : signal.action === 'abstain' ? 'text-amber-300' : 'text-slate-200'}`}>{signal.action}</p>
-                        </div>
-                        <div className="text-right"><p className="font-mono text-sm text-slate-200">Score {signal.score.toFixed(1)}</p><p className="mt-1 text-xs text-slate-500">Confidence {signal.confidence.toFixed(1)}%</p></div>
-                      </div>
-                      <p className="mt-3 text-xs leading-5 text-slate-500">{signal.reasonCodes.join(' · ')}</p>
-                      <p className="mt-2 text-[10px] text-slate-600">{timeLabel(signal.createdAt)} · snapshot {signal.snapshotId.slice(0, 12)}</p>
-                    </>
-                  ) : <p className="text-xs text-slate-500">Waiting for the first eligible market snapshot.</p>}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
+  const [agents, setAgents] = useState<Agent[]>([]);
+  const [signals, setSignals] = useState<Awaited<ReturnType<typeof getSimulationSignals>>['signals']>([]);
+  const [scenario, setScenario] = useState<'bull' | 'bear' | 'volatile' | 'sideways'>('sideways');
+  const [loading, setLoading] = useState(true); const [error, setError] = useState<string | null>(null);
+  useEffect(() => { let active = true; setLoading(true); void Promise.all([getAgents(), getSimulationSignals(scenario)]).then(([catalogue, result]) => { if (active) { setAgents(catalogue); setSignals(result.signals); setError(null); } }).catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : 'Agent simulation unavailable.'); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, [scenario]);
+  return <div className="page-enter"><div className="page-heading"><div><p className="eyebrow">WORKSPACE / 02</p><h1 className="page-title">Agents</h1><p className="page-description">Five deterministic strategies evaluating the same synthetic market snapshots.</p></div><span className="phase-label">PAPER SIMULATION</span></div>
+    <div className="mb-4 flex flex-wrap items-center gap-2"><span className="eyebrow mr-2">SCENARIO</span>{(['sideways','bull','bear','volatile'] as const).map((value) => <button type="button" key={value} onClick={() => setScenario(value)} className={scenario === value ? 'primary-button border-cyan-400 text-cyan-200' : 'primary-button'}>{value.toUpperCase()}</button>)}</div>
+    <div className="mb-4 rounded-lg border border-amber-500/20 bg-amber-500/[0.04] p-3 text-xs text-amber-200">SIMULATED SIGNALS · Strategy tests only. Not investment recommendations or historical trading results.</div>
+    {error && <div className="panel mb-4 p-4 text-sm text-red-300" role="alert">{error}</div>}{loading ? <div className="panel p-5 text-sm text-slate-400">Running agent strategies…</div> : <div className="grid gap-3 lg:grid-cols-2">{agents.map((agent, index) => { const agentSignals = signals.filter((signal) => signal.agentId === agent.id); return <article className="panel p-5" key={agent.id}><div className="flex items-center justify-between"><div className="flex items-center gap-3"><span className="agent-index">{String(index + 1).padStart(2,'0')}</span><div><h2 className="font-semibold text-white">{agent.name}</h2><p className="text-[10px] text-slate-600">STRATEGY {agent.strategyVersion}</p></div></div><span className="status-pill status-pending">{agent.status}</span></div><p className="mt-3 text-sm text-slate-400">{agent.description}</p><div className="mt-4 space-y-2 border-t border-white/[0.06] pt-4">{agentSignals.map((signal) => <div key={signal.mintAddress} className="flex items-center justify-between gap-3 rounded-md bg-slate-950/40 p-3"><div><p className="text-xs font-semibold text-slate-200">{signal.symbol ?? signal.mintAddress.slice(0,8)}</p><p className="mt-1 text-[10px] text-slate-500">{signal.reasonCodes.join(' · ') || 'No reason codes'}</p></div><div className="text-right"><p className={signal.action === 'bullish' ? 'text-sm font-semibold text-emerald-300' : signal.action === 'bearish' ? 'text-sm font-semibold text-rose-300' : 'text-sm font-semibold text-amber-300'}>{signal.action.toUpperCase()}</p><p className="text-[10px] text-slate-500">Confidence {signal.confidence.toFixed(1)}%</p></div></div>)}</div></article>; })}</div>}</div>;
 }
