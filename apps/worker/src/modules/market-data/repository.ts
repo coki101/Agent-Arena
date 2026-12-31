@@ -465,16 +465,19 @@ export class MarketDataRepository {
   async latestObservation(
     mintAddress: string,
     provider: MarketDataProvider,
+    poolAddress?: string,
   ): Promise<(NormalizedObservation & { id: number }) | null> {
+    const poolFilter = poolAddress === undefined ? '' : ' AND pool_address = ?';
+    const values = poolAddress === undefined ? [mintAddress, provider] : [mintAddress, provider, poolAddress];
     const row = await this.db.prepare(`
       SELECT id, mint_address, pool_address, provider, price_usd, liquidity_usd, market_cap_usd,
         fdv_usd, volume_json, transactions_json, price_changes_json, block_id,
         source_timestamp, fetched_at, quality_status, quality_flags_json, raw_payload_json
       FROM market_observations
-      WHERE mint_address = ? AND provider = ?
+      WHERE mint_address = ? AND provider = ? ${poolFilter}
       ORDER BY fetched_at DESC, id DESC
       LIMIT 1
-    `).bind(mintAddress, provider).first<{
+    `).bind(...values).first<{
       id: number; mint_address: string; pool_address: string | null; provider: MarketDataProvider;
       price_usd: string | null; liquidity_usd: string | null; market_cap_usd: string | null;
       fdv_usd: string | null; volume_json: string | null; transactions_json: string | null;
@@ -558,14 +561,16 @@ export class MarketDataRepository {
 
   async getLatestSnapshot(mintAddress: string): Promise<Record<string, unknown> | null> {
     const row = await this.db.prepare(`
-      SELECT id, pool_address, captured_at, market_json, provenance_json, quality_status, quality_flags_json
+      SELECT id, pool_address, captured_at, market_json, provenance_json,
+        source_observations_json, onchain_validation_json, quality_status, quality_flags_json
       FROM market_snapshots
       WHERE mint_address = ?
       ORDER BY captured_at DESC, id DESC
       LIMIT 1
     `).bind(mintAddress).first<{
       id: string; pool_address: string | null; captured_at: string; market_json: string;
-      provenance_json: string; quality_status: string; quality_flags_json: string;
+      provenance_json: string; source_observations_json: string;
+      onchain_validation_json: string | null; quality_status: string; quality_flags_json: string;
     }>();
     if (!row) return null;
     return {
@@ -574,8 +579,47 @@ export class MarketDataRepository {
       capturedAt: row.captured_at,
       market: safeJson(row.market_json, {}),
       provenance: safeJson(row.provenance_json, {}),
+      sourceObservations: safeJson(row.source_observations_json, []),
+      onChainValidation: row.onchain_validation_json
+        ? safeJson(row.onchain_validation_json, null)
+        : null,
       qualityStatus: row.quality_status,
       qualityFlags: safeJson(row.quality_flags_json, []),
+    };
+  }
+
+  async tokenOnChainValidation(mintAddress: string): Promise<{
+    validationStatus: TokenDetail['token']['validationStatus'];
+    tokenProgram: string | null;
+    decimals: number | null;
+    validatedAt: string | null;
+    supplyRaw: string | null;
+    mintAuthority: string | null;
+    freezeAuthority: string | null;
+    reason: string | null;
+  }> {
+    const row = await this.db.prepare(`
+      SELECT token_program, decimals, validation_status, validated_at, metadata_json
+      FROM tokens WHERE mint_address = ?
+    `).bind(mintAddress).first<{
+      token_program: string | null;
+      decimals: number | null;
+      validation_status: TokenDetail['token']['validationStatus'];
+      validated_at: string | null;
+      metadata_json: string | null;
+    }>();
+    const metadata = safeJson<Record<string, unknown>>(row?.metadata_json ?? null, {});
+    const nullableString = (value: unknown): string | null =>
+      typeof value === 'string' && value.length > 0 ? value : null;
+    return {
+      validationStatus: row?.validation_status ?? 'unverified',
+      tokenProgram: row?.token_program ?? null,
+      decimals: row?.decimals ?? null,
+      validatedAt: row?.validated_at ?? null,
+      supplyRaw: nullableString(metadata.supplyRaw),
+      mintAuthority: nullableString(metadata.mintAuthority),
+      freezeAuthority: nullableString(metadata.freezeAuthority),
+      reason: nullableString(metadata.reason),
     };
   }
 
@@ -806,14 +850,16 @@ export class MarketDataRepository {
     capturedAt: string;
     market: unknown;
     provenance: unknown;
+    sourceObservations: unknown[];
+    onChainValidation: unknown;
     qualityStatus: string;
     qualityFlags: string[];
   }): Promise<void> {
     await this.db.prepare(`
       INSERT INTO market_snapshots (
         id, ingestion_run_id, mint_address, pool_address, captured_at, market_json, provenance_json,
-        quality_status, quality_flags_json
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        source_observations_json, onchain_validation_json, quality_status, quality_flags_json
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(ingestion_run_id, mint_address) DO NOTHING
     `).bind(
       input.id,
@@ -823,6 +869,8 @@ export class MarketDataRepository {
       input.capturedAt,
       JSON.stringify(input.market),
       JSON.stringify(input.provenance),
+      JSON.stringify(input.sourceObservations),
+      JSON.stringify(input.onChainValidation),
       input.qualityStatus,
       JSON.stringify(input.qualityFlags),
     ).run();

@@ -29,6 +29,7 @@ export const selectPrimaryPools = (
   mints: string[],
   pools: NormalizedPool[],
   minimumLiquidityUsd: number,
+  observations: Array<Pick<NormalizedObservation, 'mintAddress' | 'poolAddress' | 'priceUsd' | 'qualityStatus'>>,
 ): Map<string, { poolAddress: string; reason: string }> => {
   const selected = new Map<string, { poolAddress: string; reason: string }>();
 
@@ -39,7 +40,16 @@ export const selectPrimaryPools = (
         pool.liquidityUsd !== null &&
         Number.isFinite(pool.liquidityUsd) &&
         pool.liquidityUsd >= minimumLiquidityUsd &&
-        isValidSolanaAddress(pool.address),
+        isValidSolanaAddress(pool.address) &&
+        observations.some((observation) =>
+          observation.mintAddress === mint &&
+          observation.poolAddress === pool.address &&
+          observation.priceUsd !== null &&
+          Number.isFinite(observation.priceUsd) &&
+          observation.priceUsd > 0 &&
+          observation.qualityStatus !== 'invalid' &&
+          observation.qualityStatus !== 'unavailable'
+        ),
       )
       .sort((a, b) => {
         const liquidityDifference = (b.liquidityUsd ?? -1) - (a.liquidityUsd ?? -1);
@@ -50,7 +60,7 @@ export const selectPrimaryPools = (
     if (best) {
       selected.set(mint, {
         poolAddress: best.address,
-        reason: `highest_valid_liquidity_usd>=${minimumLiquidityUsd}`,
+        reason: `highest_valid_price_and_liquidity_usd>=${minimumLiquidityUsd}`,
       });
     }
   }

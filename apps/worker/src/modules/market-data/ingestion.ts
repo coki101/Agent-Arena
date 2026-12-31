@@ -297,12 +297,6 @@ export const runMarketDataIngestion = async (
       .map((mintAddress) => ({ mintAddress, poolAddress: pool.address })));
     if (links.length > 0) await repository.linkTokenPools(links, new Date().toISOString());
 
-    const primary = selectPrimaryPools([...allowedMints], pools, config.minPrimaryPoolLiquidityUsd);
-    for (const [mintAddress, selected] of primary) {
-      await repository.setPrimaryPool(mintAddress, selected.poolAddress, selected.reason, new Date().toISOString());
-    }
-    metrics.poolsDiscovered = pools.length;
-
     const observationKeys = new Set<string>();
     const observations = [
       ...dexObservations,
@@ -314,6 +308,18 @@ export const runMarketDataIngestion = async (
       observationKeys.add(key);
       return true;
     });
+
+    const primary = selectPrimaryPools(
+      [...allowedMints],
+      pools,
+      config.minPrimaryPoolLiquidityUsd,
+      observations,
+    );
+    for (const [mintAddress, selected] of primary) {
+      await repository.setPrimaryPool(mintAddress, selected.poolAddress, selected.reason, new Date().toISOString());
+    }
+    metrics.poolsDiscovered = pools.length;
+
     const observationIds = await repository.insertObservations(observations);
     metrics.observationsSaved += observations.length;
 
@@ -341,10 +347,15 @@ export const runMarketDataIngestion = async (
     }
 
     if (runJupiter && stage === 'jupiter_crosscheck' && primaryObservation.size === 0) {
-      const existingDex = await Promise.all([...allowedMints].map(async (mintAddress) => ({
-        observation: await repository.latestObservation(mintAddress, 'dexscreener'),
-        primaryPool: await repository.primaryPoolForMint(mintAddress),
-      })));
+      const existingDex = await Promise.all([...allowedMints].map(async (mintAddress) => {
+        const primaryPool = await repository.primaryPoolForMint(mintAddress);
+        return {
+          observation: primaryPool
+            ? await repository.latestObservation(mintAddress, 'dexscreener', primaryPool.poolAddress)
+            : null,
+          primaryPool,
+        };
+      }));
       for (const item of existingDex) {
         if (
           item.observation?.priceUsd !== null &&
@@ -459,11 +470,16 @@ export const runMarketDataIngestion = async (
 
     if (stage === 'full' || stage === 'jupiter_crosscheck') {
     const existingProviderObservations = stage === 'jupiter_crosscheck'
-      ? await Promise.all([...allowedMints].map(async (mintAddress) => ({
-          mintAddress,
-          dex: await repository.latestObservation(mintAddress, 'dexscreener'),
-          gecko: await repository.latestObservation(mintAddress, 'geckoterminal'),
-        })))
+      ? await Promise.all([...allowedMints].map(async (mintAddress) => {
+          const primaryPool = await repository.primaryPoolForMint(mintAddress);
+          const [dex, gecko] = primaryPool
+            ? await Promise.all([
+                repository.latestObservation(mintAddress, 'dexscreener', primaryPool.poolAddress),
+                repository.latestObservation(mintAddress, 'geckoterminal', primaryPool.poolAddress),
+              ])
+            : [null, null];
+          return { mintAddress, primaryPool, dex, gecko };
+        }))
       : [];
     const existingByMint = new Map(existingProviderObservations.map((item) => [item.mintAddress, item]));
 
@@ -477,15 +493,33 @@ export const runMarketDataIngestion = async (
       const pool = selectedPool ? pools.find((item) => item.address === selectedPool.poolAddress) ?? null : null;
       const existing = existingByMint.get(mintAddress);
       const persistentPool = stage === 'jupiter_crosscheck'
-        ? await repository.primaryPoolForMint(mintAddress)
+        ? existing?.primaryPool ?? null
         : null;
+      const snapshotPoolAddress = selectedPool?.poolAddress ?? persistentPool?.poolAddress ?? null;
       const dexObservation = selectedPool
         ? observations.find((item) => item.provider === 'dexscreener' && item.mintAddress === mintAddress && item.poolAddress === selectedPool.poolAddress)
         : existing?.dex ?? undefined;
-      const geckoObservation = observations.find((item) => item.provider === 'geckoterminal' && item.mintAddress === mintAddress)
-        ?? existing?.gecko ?? undefined;
+      const geckoObservation = (snapshotPoolAddress
+        ? observations.find((item) => item.provider === 'geckoterminal' && item.mintAddress === mintAddress && item.poolAddress === snapshotPoolAddress)
+        : undefined) ?? existing?.gecko ?? undefined;
       const jupObservation = jupiterByMint.get(mintAddress);
-      const chosen = [dexObservation, geckoObservation, jupObservation].find((item) => item?.priceUsd !== null && item?.priceUsd !== undefined);
+      const sourceCandidates = [dexObservation, geckoObservation, jupObservation]
+        .filter((item): item is NormalizedObservation =>
+          item !== null &&
+          item !== undefined &&
+          item.priceUsd !== null &&
+          Number.isFinite(item.priceUsd) &&
+          item.priceUsd > 0 &&
+          item.qualityStatus !== 'invalid' &&
+          item.qualityStatus !== 'unavailable'
+        )
+        .sort((a, b) => {
+          const difference = Date.parse(b.fetchedAt) - Date.parse(a.fetchedAt);
+          return Number.isFinite(difference) && difference !== 0
+            ? difference
+            : a.provider.localeCompare(b.provider);
+        });
+      const chosen = sourceCandidates[0];
       const conflictFlags = [
         ...(dexObservation?.qualityFlags ?? []),
         ...(geckoObservation?.qualityFlags ?? []),
@@ -513,8 +547,8 @@ export const runMarketDataIngestion = async (
           mintAddress,
           name: candidate.name,
           symbol: candidate.symbol,
-          decimals: null,
-          tokenProgram: null,
+          decimals: onChainValidation.decimals,
+          tokenProgram: onChainValidation.tokenProgram,
         },
         pool: pool || persistentPool ? {
           address: pool?.address ?? selectedPool?.poolAddress ?? persistentPool?.poolAddress ?? '',
@@ -548,6 +582,26 @@ export const runMarketDataIngestion = async (
           dataAgeSeconds: chosen ? Math.max(0, (Date.now() - Date.parse(chosen.fetchedAt)) / 1000) : null,
         },
       };
+      const sourceObservations = [dexObservation, geckoObservation, jupObservation]
+        .filter((item): item is NormalizedObservation => item !== null && item !== undefined)
+        .map((item) => ({
+          provider: item.provider,
+          poolAddress: item.poolAddress,
+          priceUsd: item.priceUsd,
+          priceUsdRaw: item.priceUsdRaw,
+          liquidityUsd: item.liquidityUsd,
+          marketCapUsd: item.marketCapUsd,
+          fdvUsd: item.fdvUsd,
+          volume: item.volume,
+          transactions: item.transactions,
+          priceChanges: item.priceChanges,
+          blockId: item.blockId,
+          sourceTimestamp: item.sourceTimestamp,
+          fetchedAt: item.fetchedAt,
+          qualityStatus: item.qualityStatus,
+          qualityFlags: item.qualityFlags,
+        }));
+      const onChainValidation = await repository.tokenOnChainValidation(mintAddress);
       await repository.insertSnapshot({
         id: crypto.randomUUID(),
         ingestionRunId: runId,
@@ -556,6 +610,8 @@ export const runMarketDataIngestion = async (
         capturedAt: new Date().toISOString(),
         market: { token: snapshot.token, pool: snapshot.pool, market: snapshot.market },
         provenance: snapshot.provenance,
+        sourceObservations,
+        onChainValidation,
         qualityStatus: snapshot.quality.status,
         qualityFlags: snapshot.quality.flags,
       });
