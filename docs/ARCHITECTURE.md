@@ -1,201 +1,94 @@
 # Architecture
 
-## 1. Runtime topology
+## Phase 0 runtime topology
 
-The MVP uses two deployables and one database:
+The foundation has two deployables and one database:
 
-- **Cloudflare Pages:** static React/Vite dashboard. Static asset requests do not consume Workers request quota.
-- **Cloudflare Worker:** Hono API, scheduled ingestion/evaluation, D1 access, and selective Workers AI inference.
-- **Cloudflare D1:** relational source of truth for token metadata, market snapshots, predictions, evaluations, and leaderboard aggregates.
+1. Cloudflare Pages serves the static React/Vite application in apps/web.
+2. Cloudflare Workers runs the Hono API and scheduled handler in apps/worker.
+3. Cloudflare D1 stores system metadata, the agent catalogue, and system events.
 
-Do not deploy a permanently running Node process. Do not use Render Free for scheduled or persistent jobs.
+The frontend uses VITE_API_BASE_URL for the Worker origin. In local development Vite proxies /api to the Wrangler server. In production the Pages build must receive the Worker URL as a build-time variable.
 
-## 2. Why this is the fastest free-tier path
+## Monorepo boundaries
 
-- One Cloudflare account covers static hosting, API runtime, scheduled invocations, SQL storage, and model inference.
-- D1 removes a separate database account and network connection from the first release.
-- The Worker `scheduled()` handler is enough for the first polling loop. Add Queues only when jobs need buffering or independent retries.
-- Use Workers AI through its native binding. Add AI Gateway once request-level analytics or model routing is useful; it is not a prerequisite for the first inference call.
-- Use native TypeScript modules for the agents instead of adding Mastra/LangGraph initially. This avoids framework/runtime compatibility work and keeps the decision logic deterministic and testable.
+~~~text
+apps/
+  web/                 React + Vite dashboard
+  worker/              Hono API, D1, scheduler
+packages/
+  shared/              types, zod schemas, static catalogue
+migrations/            Wrangler-compatible top-level SQL files
+scripts/               migration, database verification, deploy utilities
+docs/                  architecture, development, deployment, environment
+~~~
 
-## 3. Free-tier operating constraints
+The shared package contains five initial agent definitions and the types/schemas used by the API and frontend. It does not contain strategy execution.
 
-Verify quotas in the provider dashboards before launch; they can change.
+## Worker API
 
-### Cloudflare Workers / Pages
+The Hono application mounts API routes under /api:
 
-- Workers Free: 100,000 dynamic requests per day.
-- Workers Free CPU: 10 ms per invocation. Network waits are not CPU time, but heavy computation must be split into small jobs.
-- Pages static asset requests are free and unlimited. Pages Functions, if used, count against Workers quotas.
-- Keep the dashboard static; route API requests to the Worker.
+- api/routes/health.ts: API and D1 checks.
+- api/routes/system.ts: aggregate infrastructure state.
+- api/routes/agents.ts: static agent catalogue.
+- api/routes/version.ts: application version.
+- api/middleware: request logging, CORS, error handling, and best-effort public request limiting.
+- services/database-health.ts: prepared D1 health query.
+- database: Drizzle schema and D1 client.
+- scheduler: scheduled execution recorder.
 
-### Workers AI
+All successful and failed responses follow a common JSON envelope with metadata and a request ID. Internal errors are logged in structured form; stack traces are not returned to clients.
 
-- Free allocation: 10,000 Neurons per day.
-- Choose a model that the current model catalog marks as available on Workers Free.
-- Do not call an LLM on every price tick or for every token.
-- Use inference only for selected research/explanation tasks. If the quota is exhausted, the quantitative pipeline must continue without LLM features.
+The request limiter currently uses in-memory counters scoped to a Worker isolate. It is a basic abuse-control layer, not a globally consistent quota or a replacement for Cloudflare edge security controls.
 
-### D1
+## D1 model
 
-- Workers Free allowance: 5 million rows read/day, 100,000 rows written/day, 5 GB storage total, up to 10 databases.
-- Batch writes, use indexes, query narrow ranges, and aggregate old snapshots.
-- Never store every raw RPC response. Persist normalized fields needed for scoring.
+The first migration creates only the three Phase 0 tables:
 
-### Queues
+- system_metadata: key/value system state, including the last scheduled run.
+- agents: five catalogue entries and their initial pending state.
+- system_events: operational events.
 
-- Free allowance: 10,000 operations/day; free-tier message retention is 24 hours.
-- Queues are optional for the first polling slice. Introduce them for burst smoothing, retries, or separation of ingestion from agent evaluation.
+Indexes and constraints are defined in the SQL migration. The separate seed uses ON CONFLICT DO NOTHING, so re-running it does not overwrite status or strategy-version values. There are no foreign keys because these initial tables do not yet have relational dependencies.
 
-### R2
+Drizzle ORM uses the native drizzle-orm/d1 adapter for runtime queries. Wrangler's native SQL migration runner remains the source of truth for applying top-level migration files. The seed is deliberately stored in scripts/, not migrations/, so Wrangler does not treat it as a migration.
 
-- Free allowance: 10 GB-month Standard storage, 1 million Class A operations/month, 10 million Class B operations/month, free egress.
-- Defer R2 until there is a concrete need for large immutable datasets or exported artifacts.
+## Workers AI and scheduler
 
-## 4. Data providers — no paid dependencies
+Wrangler declares an AI binding. The API reports whether that binding exists; it does not invoke a model or claim inference availability. The application remains operational when the binding is not configured.
 
-Provider clients must be isolated behind interfaces so the product can replace a source without rewriting agent logic.
+The daily Cron Trigger invokes scheduled(). Its only task is to insert an idempotent scheduler event and update last_scheduler_execution_at. The scheduled timestamp forms part of the unique event key. It does not fetch external data, run agents, create predictions, or call Workers AI.
 
-### DEX Screener — primary discovery and live pair snapshots
+## Frontend
 
-Use the public API for Solana token/pair discovery and current pair data:
-- Latest token profiles: 60 requests/minute.
-- Pair and token-pair endpoints: 300 requests/minute.
-- Token batch endpoint accepts up to 30 token addresses.
+The web app is a responsive dark research console with five routes: Dashboard, Agents, Discover, Leaderboard, and System Status. The dashboard polls /api/system/status every 30 seconds. Discover and Leaderboard are explicit empty states until their future data pipelines exist.
 
-Important limitations:
-- Latest profiles and boosted feeds are not a complete list of all newly created tokens.
-- Boosted/profiled feeds can reflect paid promotion and must not be interpreted as organic demand.
-- DEX Screener's API provides current pair snapshots, not a complete historical OHLCV candle service.
+The small client-side router uses the History API and keeps Pages hosting static; Pages fallback serves index.html for SPA paths.
 
-### GeckoTerminal — historical pool OHLCV
+## Build and deployment
 
-Use its public API for pool data, new/trending pools, and OHLCV candles when a pool is available.
-- Public API is free beta.
-- Published public limit: 30 calls/minute.
-- Higher and more stable limits require a paid CoinGecko API plan.
+The project does not use GitHub Actions. Cloudflare native Git integrations are the deployment mechanism:
 
-Use it selectively: charts, historical feature windows, and backfill for shortlisted pools. Do not fan out one OHLCV request per tracked token on every scheduler tick. Cache responses and enforce a global rate limiter. If GeckoTerminal is unavailable, the core ingestion loop should still operate using stored DEX Screener snapshots.
+- Pages Git integration builds apps/web/dist from the repository root.
+- Workers Builds connects the API Worker to the same repository and invokes Wrangler for deployment.
+- Wrangler scripts provide manual local checks and deployments when needed.
 
-### Jupiter Price API Free — independent spot-price cross-check
+Both Cloudflare integrations have free-plan quotas. They are separate from Workers runtime quotas and should be monitored in the Cloudflare dashboard.
 
-Use `GET https://api.jup.ag/price/v3` for current USD price checks:
-- One request supports up to 50 mint addresses.
-- Keyless testing is limited to 0.5 requests/second.
-- A free API key raises the published free-tier limit to 1 request/second.
-- The API intentionally omits tokens that fail its liquidity, holder, or activity heuristics.
+## Later phases (not implemented)
 
-Jupiter is a cross-check, not the sole price source. Missing Jupiter prices must not be interpreted as zero or as a token failure.
+- Phase 1: bounded provider adapters, normalized market observations, caching, rate budgets, and D1 persistence.
+- Phase 2: deterministic agent strategies running against a frozen shared input.
+- Phase 3: immutable predictions and horizon-based evaluation.
+- Phase 4: token detail, actual discovery data, and measured leaderboards.
+- Later: optional Workers AI enrichment, never a dependency for core calculations.
 
-### Helius Free — targeted on-chain validation
+No paid services, Birdeye, wallet custody, signing, or trade execution are part of the Phase 0 implementation.
 
-Use for targeted on-chain lookups on shortlisted tokens, not for unbounded scans. Current published Free plan: 1 million credits/month and 10 RPC requests/second. Add request budgets, caching, and backoff.
 
-### Birdeye
+## Phase 1 market-data boundary
 
-Birdeye is excluded from the MVP and is not an allowed dependency for the free-only implementation. Do not add a Birdeye API key, adapter, or endpoint unless the product owner explicitly approves a future change.
+The market-data module is a vertical feature layer under `apps/worker/src/modules/market-data`. Provider clients perform HTTP only, provider schemas validate external payloads, normalizers convert them to shared domain types, quality rules mark missing/stale/conflicted values, and `MarketDataRepository` persists them through prepared D1 statements. The ingestion orchestrator coordinates stage locks and provider clients; Hono route handlers only read persisted records. Cron is the sole production ingestion trigger. React uses shared response types through `apps/web/src/lib/api.ts`.
 
-## 5. Price-source policy
-
-- Store every observation with provider, pool/pair address, source timestamp, received timestamp, and quality flags.
-- Use the selected DEX Screener pair as the initial live reference source for token snapshots.
-- Use GeckoTerminal OHLCV for historical candles and outcome lookup where coverage exists.
-- Use Jupiter as an independent cross-check when it returns a price.
-- If providers disagree materially, mark the observation as conflicted and do not score a prediction from it until a deterministic source-selection rule resolves the conflict.
-- Never substitute a missing price with zero, a stale value, or a price from a different pool without recording that decision.
-
-For short horizons, evaluation must use sufficiently frequent persisted observations. The first MVP should poll the bounded candidate set at a conservative interval and clearly display actual observation delay; do not claim exact 5-minute evaluation accuracy until the recorded price cadence supports it.
-
-## 6. Agent contract
-
-Each agent is an independently testable TypeScript function:
-
-```ts
-type AgentId =
-  | "SCOUT"
-  | "ORACLE"
-  | "SENTINEL"
-  | "MOMENTUM"
-  | "CONTRARIAN";
-
-type Direction = "bullish" | "bearish" | "neutral";
-
-interface AgentInput {
-  token: NormalizedToken;
-  market: MarketSnapshot;
-  onChain?: OnChainSnapshot;
-  features: FeatureVector;
-  horizon: "5m" | "15m" | "1h" | "4h";
-}
-
-interface AgentSignal {
-  agentId: AgentId;
-  direction: Direction;
-  confidence: number; // normalized 0..1
-  reasons: string[];
-  featureSnapshotHash: string;
-  strategyVersion: string;
-}
-```
-
-The agent function must not fetch data, call an LLM, or write to the database. The orchestration layer supplies one frozen input snapshot, invokes each strategy, validates output, and persists the result.
-
-### Responsibilities
-
-- **SCOUT:** candidate quality and early activity acceleration.
-- **ORACLE:** statistical trend, volatility, and mean-reversion analysis.
-- **SENTINEL:** liquidity, concentration, data quality, and abnormal activity risk.
-- **MOMENTUM:** volume/transaction acceleration and price structure.
-- **CONTRARIAN:** adversarial review of the other signals; can veto or lower confidence when evidence conflicts.
-
-CONTRARIAN must not simply call an LLM to disagree. Its first version uses explicit contradiction rules and missing-evidence checks.
-
-## 7. Prediction integrity
-
-A prediction record is immutable and includes:
-
-- token mint and pair address
-- agent and strategy version
-- created-at timestamp (UTC)
-- horizon and expiry timestamp
-- observed reference price and quote currency
-- direction and confidence
-- feature snapshot / snapshot hash
-- reasons and data quality flags
-
-The evaluator runs only after expiry and uses the first valid observed price at or after the horizon, with a documented tolerance window. Store the observation timestamp and provider. Never use data that arrived before the prediction timestamp but was indexed afterward without preserving its source timestamp.
-
-## 8. Scoring
-
-Publish multiple metrics rather than one opaque score:
-
-- directional accuracy
-- average forward return by direction
-- Brier score for confidence calibration
-- worst adverse excursion / drawdown proxy
-- sample count and coverage
-- abstention / no-signal rate
-
-Do not publish a winning rank until the agent meets a minimum sample threshold. Show 5m, 15m, 1h, and 4h leaderboards separately. Paper results are not live-trading performance.
-
-## 9. Suggested D1 entities
-
-- `tokens`
-- `pairs`
-- `market_snapshots`
-- `onchain_snapshots`
-- `agent_runs`
-- `predictions`
-- `prediction_outcomes`
-- `agent_score_aggregates`
-- `provider_usage`
-
-Use UTC timestamps, integer Unix milliseconds or ISO timestamps consistently, decimal strings for token prices/amounts, and unique keys for provider event deduplication.
-
-## 10. Security
-
-- Store API keys as Worker secrets; never commit `.dev.vars`, tokens, or production secrets.
-- Keep all provider calls server-side.
-- Apply per-provider rate budgets, timeouts, retries with jitter, and circuit breakers.
-- Public API responses must not expose secrets or raw provider credentials.
-- No wallet connection, private keys, swap execution, or user funds in MVP.
+Provider state and quota counters are stored in D1, not Worker isolate memory. No market-data secrets are bundled into the frontend build.

@@ -1,0 +1,79 @@
+{
+  "name": "agent-arena",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@10.9.2",
+  "engines": {
+    "node": ">=22.12.0",
+    "npm": ">=10.0.0"
+  },
+  "workspaces": [
+    "apps/web",
+    "apps/worker",
+    "packages/shared"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n WEB,WORKER -c cyan,magenta \"npm:dev:web\" \"npm:dev:worker\"",
+    "dev:web": "npm run dev --workspace @agent-arena/web",
+    "dev:worker": "npm run dev --workspace @agent-arena/worker",
+    "build": "npm run build:web && npm run build:worker",
+    "build:web": "npm run build --workspace @agent-arena/web",
+    "build:worker": "wrangler deploy --dry-run --outdir apps/worker/dist --config apps/worker/wrangler.toml",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc --noEmit -p packages/shared/tsconfig.json && tsc --noEmit -p apps/worker/tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:create": "wrangler d1 create agent-arena-db --config apps/worker/wrangler.toml",
+    "db:generate": "node scripts/create-migration.mjs",
+    "db:migrate:local": "wrangler d1 migrations apply agent-arena-db --local --config apps/worker/wrangler.toml",
+    "db:migrate:remote": "wrangler d1 migrations apply agent-arena-db --remote --config apps/worker/wrangler.toml",
+    "db:status": "wrangler d1 migrations list agent-arena-db --local --config apps/worker/wrangler.toml",
+    "db:status:remote": "wrangler d1 migrations list agent-arena-db --remote --config apps/worker/wrangler.toml",
+    "db:seed:local": "wrangler d1 execute agent-arena-db --local --file=scripts/seed.sql --config apps/worker/wrangler.toml",
+    "db:seed:remote": "wrangler d1 execute agent-arena-db --remote --file=scripts/seed.sql --config apps/worker/wrangler.toml",
+    "db:verify:local": "node scripts/verify-db.mjs",
+    "deploy:worker": "node scripts/deploy-worker.mjs",
+    "deploy:pages": "node scripts/deploy-pages.mjs",
+    "providers:check": "node scripts/check-data-providers.mjs"
+  },
+  "dependencies": {
+    "@agent-arena/shared": "0.1.0",
+    "drizzle-orm": "0.45.2",
+    "hono": "4.13.28",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261227.1",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "25.5.0",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.0.1",
+    "concurrently": "9.2.5",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.2",
+    "globals": "16.5.0",
+    "prettier": "3.10.3",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.2",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.5",
+    "vitest": "4.1.12",
+    "wrangler": "4.177.0"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.4"
+    }
+  }
+}

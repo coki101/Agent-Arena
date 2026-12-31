@@ -1,0 +1,44 @@
+name = "agent-arena"
+main = "src/index.ts"
+compatibility_date = "2026-12-31"
+workers_dev = true
+preview_urls = false
+
+[vars]
+APP_ENV = "production"
+APP_VERSION = "0.1.0"
+ALLOWED_ORIGINS = "https://agent-arena-web.pages.dev"
+DATA_DISCOVERY_ENABLED = "true"
+DATA_INGESTION_ENABLED = "false"
+DEX_SCREENER_ENABLED = "true"
+GECKOTERMINAL_ENABLED = "true"
+JUPITER_ENABLED = "true"
+HELIUS_ENABLED = "true"
+DATA_MAX_CANDIDATES_PER_RUN = "10"
+DATA_MAX_POOLS_PER_RUN = "1"
+DATA_MAX_HELIUS_VALIDATIONS_PER_RUN = "1"
+DATA_MIN_PRIMARY_POOL_LIQUIDITY_USD = "100"
+PRICE_CONFLICT_THRESHOLD_PERCENT = "5"
+DEX_SCREENER_CACHE_TTL_SECONDS = "60"
+GECKOTERMINAL_CACHE_TTL_SECONDS = "60"
+GECKOTERMINAL_MAX_DISCOVERY_PAGES = "1"
+JUPITER_CACHE_TTL_SECONDS = "30"
+HELIUS_CACHE_TTL_SECONDS = "21600"
+DATA_PROVIDER_TIMEOUT_MS = "8000"
+DATA_CACHE_RETENTION_DAYS = "7"
+DATA_OBSERVATION_RETENTION_DAYS = "90"
+DATA_USAGE_RETENTION_DAYS = "30"
+DATA_RUN_RETENTION_DAYS = "30"
+DATA_EVENT_RETENTION_DAYS = "30"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "agent-arena-db"
+database_id = "262558ed-3973-4ec8-88fc-4a9597f43c45"
+migrations_dir = "../../migrations"
+
+[ai]
+binding = "AI"
+
+[triggers]
+crons = ["0 3 * * *"]
