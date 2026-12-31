@@ -54,8 +54,7 @@ export function DiscoverPage({ onNavigate }: DiscoverPageProps) {
         setItems([]);
         setTotal(0);
         setLoadedQueryKey(queryKey);
-      })
-      ;
+      });
 
     return () => {
       active = false;
