@@ -303,17 +303,47 @@ export const runMarketDataIngestion = async (
       ...discoveryObservations,
     ].filter((observation) => {
       if (!allowedMints.has(observation.mintAddress)) return false;
-      const key = `${observation.mintAddress}:${observation.provider}:${observation.poolAddress ?? 'none'}:${observation.fetchedAt}`;
+      const key = observation.mintAddress + ':' + observation.provider + ':' +
+        (observation.poolAddress ?? 'none') + ':' + observation.fetchedAt;
       if (observationKeys.has(key)) return false;
       observationKeys.add(key);
       return true;
     });
 
+    // Compare new provider pools with the previously selected pool. A stage only
+    // sees its own feed; using that feed alone would cause DEX/Gecko primary-pool
+    // oscillation and could discard a better pool discovered by the other provider.
+    const persistedPrimaryData = await Promise.all(
+      [...allowedMints].map((mintAddress) => repository.primaryPoolDataForMint(mintAddress)),
+    );
+    const persistedPrimaryPools = persistedPrimaryData.flatMap((item) => item ? [item.pool] : []);
+    const selectionPoolMap = new Map<string, NormalizedPool>();
+    for (const pool of [...persistedPrimaryPools, ...pools]) {
+      const current = selectionPoolMap.get(pool.address);
+      if (!current || (pool.liquidityUsd !== null && (current.liquidityUsd === null || pool.liquidityUsd >= current.liquidityUsd))) {
+        selectionPoolMap.set(pool.address, pool);
+      }
+    }
+    const selectionPools = [...selectionPoolMap.values()];
+
+    const selectionObservationMap = new Map<string, NormalizedObservation>();
+    for (const observation of [
+      ...persistedPrimaryData.flatMap((item) => item?.observations ?? []),
+      ...observations,
+    ]) {
+      const key = observation.mintAddress + ':' + observation.provider + ':' + (observation.poolAddress ?? 'none');
+      const current = selectionObservationMap.get(key);
+      if (!current || Date.parse(observation.fetchedAt) >= Date.parse(current.fetchedAt)) {
+        selectionObservationMap.set(key, observation);
+      }
+    }
+    const selectionObservations = [...selectionObservationMap.values()];
+
     const primary = selectPrimaryPools(
       [...allowedMints],
-      pools,
+      selectionPools,
       config.minPrimaryPoolLiquidityUsd,
-      observations,
+      selectionObservations,
     );
     for (const [mintAddress, selected] of primary) {
       await repository.setPrimaryPool(mintAddress, selected.poolAddress, selected.reason, new Date().toISOString());
@@ -490,7 +520,7 @@ export const runMarketDataIngestion = async (
     for (const candidate of snapshotCandidates.values()) {
       const mintAddress = candidate.mintAddress;
       const selectedPool = primary.get(mintAddress);
-      const pool = selectedPool ? pools.find((item) => item.address === selectedPool.poolAddress) ?? null : null;
+      const pool = selectedPool ? selectionPools.find((item) => item.address === selectedPool.poolAddress) ?? null : null;
       const existing = existingByMint.get(mintAddress);
       const persistentPool = stage === 'jupiter_crosscheck'
         ? existing?.primaryPool ?? null

@@ -544,6 +544,61 @@ export class MarketDataRepository {
     } : null;
   }
 
+
+  async primaryPoolDataForMint(mintAddress: string): Promise<{
+    pool: NormalizedPool;
+    observations: NormalizedObservation[];
+  } | null> {
+    const primary = await this.primaryPoolForMint(mintAddress);
+    if (!primary) return null;
+
+    const [dexObservation, geckoObservation] = await Promise.all([
+      this.latestObservation(mintAddress, 'dexscreener', primary.poolAddress),
+      this.latestObservation(mintAddress, 'geckoterminal', primary.poolAddress),
+    ]);
+    const fetchedObservations = [dexObservation, geckoObservation]
+      .filter((item): item is NormalizedObservation & { id: number } => item !== null)
+      .map((item) => {
+        const ageMs = Date.now() - Date.parse(item.fetchedAt);
+        if (!Number.isFinite(ageMs) || ageMs > 15 * 60_000) {
+          return {
+            ...item,
+            qualityStatus: 'stale' as const,
+            qualityFlags: [...item.qualityFlags, 'STALE_PRIMARY_POOL_OBSERVATION'],
+          };
+        }
+        return item;
+      });
+
+    const latest = [...fetchedObservations].sort((a, b) =>
+      Date.parse(b.fetchedAt) - Date.parse(a.fetchedAt)
+    )[0];
+
+    return {
+      pool: {
+        address: primary.poolAddress,
+        dexId: primary.dexId,
+        name: null,
+        baseMint: primary.baseMint,
+        quoteMint: primary.quoteMint,
+        baseName: null,
+        baseSymbol: null,
+        quoteName: null,
+        quoteSymbol: null,
+        createdAt: primary.createdAt,
+        liquidityUsd: latest?.liquidityUsd ?? null,
+        marketCapUsd: latest?.marketCapUsd ?? null,
+        fdvUsd: latest?.fdvUsd ?? null,
+        metadata: {
+          source: 'stored_primary_pool',
+          primaryReason: primary.primaryReason,
+          fetchedAt: latest?.fetchedAt ?? null,
+        },
+      },
+      observations: fetchedObservations,
+    };
+  }
+
   async poolHasMint(poolAddress: string, mintAddress: string): Promise<boolean> {
     const row = await this.db.prepare(`
       SELECT 1 AS found FROM pools
