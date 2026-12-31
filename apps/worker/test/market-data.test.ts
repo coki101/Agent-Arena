@@ -8,7 +8,7 @@ import { HeliusRpcClient } from '../src/modules/market-data/providers/helius/cli
 import { getMarketDataConfig } from '../src/modules/market-data/config.js';
 import { comparePrices, selectPrimaryPools, isTimestampFresh } from '../src/modules/market-data/quality.js';
 import { normalizedMarketSnapshotSchema } from '@agent-arena/shared';
-import type { MarketDataRepository } from '../src/modules/market-data/repository.js';
+import { MarketDataRepository } from '../src/modules/market-data/repository.js';
 import { requestProviderJson } from '../src/modules/market-data/http-client.js';
 import { runMarketDataIngestion } from '../src/modules/market-data/ingestion.js';
 import type { DiscoveryCandidate, NormalizedObservation, NormalizedPool } from '../src/modules/market-data/types.js';
@@ -589,5 +589,62 @@ describe('Full market-data ingestion vertical slice', () => {
     }));
     expect(repository.finishRun).toHaveBeenCalledWith(expect.objectContaining({ status: 'completed' }));
     expect(repository.releaseLock).toHaveBeenCalledWith('market-data-ingestion:full', expect.any(String));
+  });
+});
+
+
+describe('Discover primary-pool market observation selection', () => {
+  it('does not let a newer pool-less Jupiter price replace primary-pool liquidity and volume', async () => {
+    const sqlStatements: string[] = [];
+    const row = {
+      mint_address: MINT,
+      name: 'Bonk',
+      symbol: 'BONK',
+      decimals: 5,
+      validation_status: 'unverified' as const,
+      first_seen_at: FETCHED_AT,
+      last_seen_at: FETCHED_AT,
+      primary_pool_address: POOL,
+      dex_id: 'raydium',
+      price_usd: '0.001',
+      liquidity_usd: '12500',
+      volume_json: JSON.stringify({ h24: 24000 }),
+      quality_status: 'valid' as const,
+      quality_flags_json: '[]',
+      fetched_at: FETCHED_AT,
+    };
+    const database = {
+      prepare: vi.fn((sql: string) => {
+        sqlStatements.push(sql);
+        const statement = {
+          bind: vi.fn(() => statement),
+          first: vi.fn(async () => ({ count: 1 })),
+          all: vi.fn(async () => ({ results: [row] })),
+        };
+        return statement;
+      }),
+    } as unknown as D1Database;
+
+    const result = await new MarketDataRepository(database).listTokens({
+      limit: 25,
+      offset: 0,
+      sort: 'liquidity',
+      order: 'desc',
+    });
+
+    const listSql = sqlStatements.find((sql) => sql.includes('LEFT JOIN market_observations latest'));
+    expect(listSql).toBeDefined();
+    expect(listSql).toContain('o.pool_address = tp.pool_address');
+    expect(listSql).toContain("o.provider IN ('dexscreener', 'geckoterminal')");
+    expect(listSql).toContain("o.quality_status IN ('invalid', 'unavailable', 'stale')");
+    expect(result.items[0]).toMatchObject({
+      mintAddress: MINT,
+      primaryPoolAddress: POOL,
+      priceUsd: 0.001,
+      liquidityUsd: 12500,
+      volumeH24: 24000,
+      qualityStatus: 'valid',
+      lastObservationAt: FETCHED_AT,
+    });
   });
 });

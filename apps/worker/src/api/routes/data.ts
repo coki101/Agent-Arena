@@ -16,6 +16,11 @@ const ingestionRunsQuerySchema = z.object({
   offset: z.coerce.number().int().min(0).max(10_000).default(0),
 });
 
+const snapshotsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  offset: z.coerce.number().int().min(0).max(10_000).default(0),
+});
+
 const dataRoutes = new Hono<WorkerEnv>();
 
 dataRoutes.get('/data/providers', async (c) => {
@@ -72,6 +77,25 @@ dataRoutes.get('/tokens/:mint/observations', async (c) => {
     query.data.offset,
     query.data.provider,
   );
+  return success(c, {
+    items: result.items,
+    pagination: {
+      limit: query.data.limit,
+      offset: query.data.offset,
+      total: result.total,
+      hasMore: query.data.offset + result.items.length < result.total,
+    },
+  });
+});
+
+dataRoutes.get('/tokens/:mint/snapshots', async (c) => {
+  const mint = mintAddressSchema.safeParse(c.req.param('mint'));
+  if (!mint.success) return failure(c, 'INVALID_MINT_ADDRESS', 'The supplied mint address is invalid.', 400);
+  const query = snapshotsQuerySchema.safeParse(c.req.query());
+  if (!query.success) return failure(c, 'INVALID_QUERY', 'Snapshot query parameters are invalid.', 400);
+
+  const repository = new MarketDataRepository(c.env.DB);
+  const result = await repository.snapshots(mint.data, query.data.limit, query.data.offset);
   return success(c, {
     items: result.items,
     pagination: {

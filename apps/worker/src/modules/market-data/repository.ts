@@ -57,6 +57,34 @@ const toNullableNumber = (value: unknown): number | null => {
   return finiteNumber(value);
 };
 
+interface SnapshotRow {
+  id: string;
+  pool_address: string | null;
+  captured_at: string;
+  snapshot_schema_version: string;
+  market_json: string;
+  provenance_json: string;
+  source_observations_json: string;
+  onchain_validation_json: string | null;
+  quality_status: string;
+  quality_flags_json: string;
+}
+
+const mapSnapshotRow = (row: SnapshotRow): Record<string, unknown> => ({
+  id: row.id,
+  schemaVersion: row.snapshot_schema_version,
+  poolAddress: row.pool_address,
+  capturedAt: row.captured_at,
+  market: safeJson<Record<string, unknown>>(row.market_json, {}),
+  provenance: safeJson<Record<string, unknown>>(row.provenance_json, {}),
+  sourceObservations: safeJson<unknown[]>(row.source_observations_json, []),
+  onChainValidation: row.onchain_validation_json
+    ? safeJson<Record<string, unknown> | null>(row.onchain_validation_json, null)
+    : null,
+  qualityStatus: row.quality_status,
+  qualityFlags: safeJson<string[]>(row.quality_flags_json, []),
+});
+
 export class MarketDataRepository {
   constructor(private readonly db: D1Database) {}
 
@@ -627,25 +655,30 @@ export class MarketDataRepository {
       WHERE mint_address = ?
       ORDER BY captured_at DESC, id DESC
       LIMIT 1
-    `).bind(mintAddress).first<{
-      id: string; pool_address: string | null; captured_at: string; snapshot_schema_version: string;
-      market_json: string; provenance_json: string; source_observations_json: string;
-      onchain_validation_json: string | null; quality_status: string; quality_flags_json: string;
-    }>();
-    if (!row) return null;
+    `).bind(mintAddress).first<SnapshotRow>();
+    return row ? mapSnapshotRow(row) : null;
+  }
+
+  async snapshots(
+    mintAddress: string,
+    limit: number,
+    offset: number,
+  ): Promise<{ items: Array<Record<string, unknown>>; total: number }> {
+    const [count, rows] = await Promise.all([
+      this.db.prepare('SELECT COUNT(*) AS count FROM market_snapshots WHERE mint_address = ?')
+        .bind(mintAddress).first<{ count: number }>(),
+      this.db.prepare(`
+        SELECT id, pool_address, captured_at, snapshot_schema_version, market_json, provenance_json,
+          source_observations_json, onchain_validation_json, quality_status, quality_flags_json
+        FROM market_snapshots
+        WHERE mint_address = ?
+        ORDER BY captured_at DESC, id DESC
+        LIMIT ? OFFSET ?
+      `).bind(mintAddress, limit, offset).all<SnapshotRow>(),
+    ]);
     return {
-      id: row.id,
-      schemaVersion: row.snapshot_schema_version,
-      poolAddress: row.pool_address,
-      capturedAt: row.captured_at,
-      market: safeJson(row.market_json, {}),
-      provenance: safeJson(row.provenance_json, {}),
-      sourceObservations: safeJson(row.source_observations_json, []),
-      onChainValidation: row.onchain_validation_json
-        ? safeJson(row.onchain_validation_json, null)
-        : null,
-      qualityStatus: row.quality_status,
-      qualityFlags: safeJson(row.quality_flags_json, []),
+      items: (rows.results ?? []).map(mapSnapshotRow),
+      total: count?.count ?? 0,
     };
   }
 
@@ -1153,7 +1186,16 @@ export class MarketDataRepository {
       LEFT JOIN market_observations latest ON latest.id = (
         SELECT o.id FROM market_observations o
         WHERE o.mint_address = t.mint_address
-        ORDER BY o.fetched_at DESC, o.id DESC LIMIT 1
+          AND o.pool_address = tp.pool_address
+          AND o.provider IN ('dexscreener', 'geckoterminal')
+        ORDER BY
+          CASE
+            WHEN o.quality_status IN ('invalid', 'unavailable', 'stale') THEN 1
+            ELSE 0
+          END ASC,
+          o.fetched_at DESC,
+          o.id DESC
+        LIMIT 1
       )
       ${whereSql}
       ORDER BY ${sortSql} ${direction}, t.mint_address ASC

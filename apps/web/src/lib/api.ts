@@ -5,6 +5,7 @@ import type {
   MarketObservationRecord,
   OhlcvCandle,
   SystemStatus,
+  StoredMarketSnapshot,
   TokenDetailWithSnapshot,
   TokenListItem,
   PaginatedResult,
@@ -63,6 +64,19 @@ export const getTokens = (query: TokenListQuery = {}): Promise<PaginatedResult<T
 
 export const getToken = (mintAddress: string): Promise<TokenDetailWithSnapshot> =>
   request<TokenDetailWithSnapshot>(`/api/tokens/${encodeURIComponent(mintAddress)}`);
+
+export const getTokenSnapshots = (
+  mintAddress: string,
+  query: { limit?: number; offset?: number } = {},
+): Promise<PaginatedResult<StoredMarketSnapshot>> => {
+  const params = new URLSearchParams();
+  if (query.limit !== undefined) params.set('limit', String(query.limit));
+  if (query.offset !== undefined) params.set('offset', String(query.offset));
+  const suffix = params.size > 0 ? `?${params.toString()}` : '';
+  return request<PaginatedResult<StoredMarketSnapshot>>(
+    `/api/tokens/${encodeURIComponent(mintAddress)}/snapshots${suffix}`,
+  );
+};
 
 export const getTokenObservations = (
   mintAddress: string,

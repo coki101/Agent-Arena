@@ -65,7 +65,7 @@ Phase 1 draft routes (available only after the Phase 1 branch is deployed):
 - GET /api/tokens
 - GET /api/tokens/:mint
 - GET /api/tokens/:mint/observations
-- GET /api/tokens/:mint/snapshots
+- GET /api/tokens/:mint/snapshots?limit=20&offset=0 — paginated frozen snapshot history, newest first.
 - GET /api/pools/:address/ohlcv
 
 API responses use { ok, data|error, meta }. D1 health is only reported as healthy after a prepared SELECT 1 succeeds. Workers AI status reports binding configuration only and never performs inference.

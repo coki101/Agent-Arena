@@ -160,7 +160,7 @@ export class HeliusRpcClient {
       };
     } catch (error) {
       const reason = error instanceof ProviderHttpError ? error.code : 'HELIUS_RPC_ERROR';
-      await this.repository.recordTokenProviderStatus(mintAddress, 'helius', 'error', reason, checkedAt);
+      // The ingestion orchestrator persists the final provider-token status once.
       return {
         mintAddress, exists: false, valid: false, tokenProgram: null, decimals: null,
         supplyRaw: null, mintAuthority: null, freezeAuthority: null,
@@ -169,3 +169,35 @@ export class HeliusRpcClient {
     }
   }
 }
+
+
+describe('Helius validation status persistence', () => {
+  it('leaves error-status persistence to the ingestion orchestrator', async () => {
+    const repository = {
+      getCache: vi.fn(async () => null),
+      getProviderHealth: vi.fn(async () => null),
+      consumeBudget: vi.fn(async () => true),
+      incrementUsageError: vi.fn(async () => undefined),
+      setProviderHealth: vi.fn(async () => undefined),
+      recordTokenProviderStatus: vi.fn(async () => undefined),
+    } as unknown as MarketDataRepository;
+    const fetchMock = vi.fn(async () => new Response(null, { status: 429 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      const validation = await new HeliusRpcClient({
+        DB: {} as D1Database,
+        APP_ENV: 'test',
+        APP_VERSION: '0.1.0',
+        ALLOWED_ORIGINS: '',
+        HELIUS_API_KEY: 'test-only-key',
+      }, repository).validateMint(MINT);
+
+      expect(validation.status).toBe('unavailable');
+      expect(validation.reason).toBe('HTTP_429');
+      expect(repository.recordTokenProviderStatus).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
