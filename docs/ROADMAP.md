@@ -31,7 +31,8 @@ No wallet connection or real trading is required.
 - [x] Generate and commit `package-lock.json` from a clean npm install.
 - [x] Verify `npm ci` from a clean checkout.
 - [x] Run lint, typecheck, unit tests, local D1 migrations/seed, browser tests, production builds, and dependency audit successfully.
-- [ ] Apply migrations and seed to production D1; deploy the connected Worker; create and deploy the Pages project.
+- [x] Apply migrations and seed to production D1; deploy the connected Worker; create and connect the Pages project.
+- [ ] Complete the first Pages Git deployment and verify the published frontend.
 - [ ] Verify public API endpoints and browser-to-API CORS against production.
 
 Exit criteria: clean install, local development and both deployments work; no paid services are required.
