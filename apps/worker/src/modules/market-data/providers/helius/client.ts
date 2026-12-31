@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { WorkerEnv } from '../../../../env.js';
 import { getMarketDataConfig } from '../../config.js';
 import { requestProviderJson, ProviderHttpError } from '../../http-client.js';
-import { MarketDataRepository } from '../../repository.js';
+import type { MarketDataRepository } from '../../repository.js';
 import { isValidSolanaAddress, nonNegativeInteger } from '../../normalizers/numbers.js';
 
 const rpcEnvelopeSchema = z.object({
