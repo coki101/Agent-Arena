@@ -62,3 +62,5 @@ OHLCV values are only inserted from GeckoTerminal's returned candle rows. Duplic
 ## Freshness
 
 A market snapshot calculates age from the selected observation's fetch time. DEX/Jupiter do not supply the source timestamp used by this implementation, so this is ingestion age, not a provider-guaranteed exchange timestamp. The default quality freshness window is 180 seconds for snapshot selection; provider cache TTLs are separately configured.
+
+Stale observations cannot qualify a pool as primary. The selector requires a positive finite price observation for the same mint and pool, an observation quality other than invalid/unavailable/stale, and liquidity at or above the configured minimum. Scheduled stages include the currently selected persisted pool and its latest provider observations, so a feed-local view cannot erase a better pool from another provider.

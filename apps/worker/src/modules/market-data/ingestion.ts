@@ -319,9 +319,19 @@ export const runMarketDataIngestion = async (
     const persistedPrimaryPools = persistedPrimaryData.flatMap((item) => item ? [item.pool] : []);
     const selectionPoolMap = new Map<string, NormalizedPool>();
     for (const pool of persistedPrimaryPools) selectionPoolMap.set(pool.address, pool);
-    // Current feed metadata wins even when liquidity has fallen since the last run.
-    // Keeping a larger old value would make stale liquidity look like current depth.
-    for (const pool of pools) selectionPoolMap.set(pool.address, pool);
+    for (const pool of pools) {
+      const stored = selectionPoolMap.get(pool.address);
+      selectionPoolMap.set(pool.address, {
+        ...stored,
+        ...pool,
+        // Current non-null metrics win. If a feed omits an optional metric,
+        // reuse the still-fresh stored value; stale stored observations were
+        // marked stale before they reach this selection set.
+        liquidityUsd: pool.liquidityUsd ?? stored?.liquidityUsd ?? null,
+        marketCapUsd: pool.marketCapUsd ?? stored?.marketCapUsd ?? null,
+        fdvUsd: pool.fdvUsd ?? stored?.fdvUsd ?? null,
+      });
+    }
     const selectionPools = [...selectionPoolMap.values()];
 
     const selectionObservationMap = new Map<string, NormalizedObservation>();

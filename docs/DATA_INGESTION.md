@@ -66,3 +66,5 @@ Use `GET /api/data/providers` and `GET /api/data/ingestion-runs` to inspect oper
 
 
 Each frozen snapshot carries a `snapshot_schema_version` (currently `1.0`). Consumers should branch on this version rather than assuming later schema additions are backwards-compatible.
+
+The scheduled provider stages merge their current pool feed with the previously selected primary pool and its latest persisted DEX Screener/GeckoTerminal observations. Current non-null provider metrics take precedence; omitted optional metrics may fall back only to a still-fresh persisted observation. Observations older than 15 minutes are marked stale and cannot qualify a pool as primary.
