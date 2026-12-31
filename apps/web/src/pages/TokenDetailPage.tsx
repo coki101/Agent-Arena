@@ -24,68 +24,76 @@ const dateLabel = (value: string | null): string =>
   value ? new Date(value).toLocaleString() : 'Not reported';
 
 export function TokenDetailPage({ mintAddress, onBack }: TokenDetailPageProps) {
-  const [detail, setDetail] = useState<TokenDetailWithSnapshot | null>(null);
-  const [candles, setCandles] = useState<OhlcvCandle[]>([]);
+  const [detailResult, setDetailResult] = useState<{
+    mintAddress: string;
+    detail: TokenDetailWithSnapshot | null;
+    error: string | null;
+  } | null>(null);
+  const [ohlcvResult, setOhlcvResult] = useState<{
+    requestKey: string;
+    candles: OhlcvCandle[];
+    error: string | null;
+  } | null>(null);
   const [timeframe, setTimeframe] = useState('minute_5');
-  const [loading, setLoading] = useState(true);
-  const [ohlcvLoading, setOhlcvLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [ohlcvError, setOhlcvError] = useState<string | null>(null);
+
+  const loading = detailResult?.mintAddress !== mintAddress;
+  const detail = loading ? null : detailResult?.detail ?? null;
+  const error = loading ? null : detailResult?.error ?? null;
+  const primaryPoolAddress = detail?.pools.find((pool) => pool.isPrimary)?.poolAddress ?? null;
+  const ohlcvRequestKey = primaryPoolAddress
+    ? JSON.stringify([mintAddress, primaryPoolAddress, timeframe])
+    : null;
+  const currentOhlcv = ohlcvRequestKey && ohlcvResult?.requestKey === ohlcvRequestKey
+    ? ohlcvResult
+    : null;
+  const candles = currentOhlcv?.candles ?? [];
+  const ohlcvError = currentOhlcv?.error ?? null;
+  const ohlcvLoading = ohlcvRequestKey !== null && currentOhlcv === null;
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     void getToken(mintAddress)
       .then((result) => {
-        if (active) {
-          setDetail(result);
-          setError(null);
-        }
+        if (active) setDetailResult({ mintAddress, detail: result, error: null });
       })
       .catch((reason: unknown) => {
         if (active) {
-          setDetail(null);
-          setError(reason instanceof Error ? reason.message : 'Token detail could not be loaded.');
+          setDetailResult({
+            mintAddress,
+            detail: null,
+            error: reason instanceof Error ? reason.message : 'Token detail could not be loaded.',
+          });
         }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
       });
     return () => { active = false; };
   }, [mintAddress]);
 
-  const primaryPool = detail?.pools.find((pool) => pool.isPrimary) ?? null;
-
   useEffect(() => {
-    if (!primaryPool) {
-      setCandles([]);
-      setOhlcvError(null);
-      return;
-    }
+    if (!primaryPoolAddress) return;
+
     let active = true;
-    setOhlcvLoading(true);
-    void getPoolOhlcv(primaryPool.poolAddress, {
+    const requestKey = JSON.stringify([mintAddress, primaryPoolAddress, timeframe]);
+    void getPoolOhlcv(primaryPoolAddress, {
       mint: mintAddress,
       timeframe,
       limit: 100,
     })
       .then((result) => {
         if (active) {
-          setCandles(result.items);
-          setOhlcvError(null);
+          setOhlcvResult({ requestKey, candles: result.items, error: null });
         }
       })
       .catch((reason: unknown) => {
         if (active) {
-          setCandles([]);
-          setOhlcvError(reason instanceof Error ? reason.message : 'OHLCV data could not be loaded.');
+          setOhlcvResult({
+            requestKey,
+            candles: [],
+            error: reason instanceof Error ? reason.message : 'OHLCV data could not be loaded.',
+          });
         }
-      })
-      .finally(() => {
-        if (active) setOhlcvLoading(false);
       });
     return () => { active = false; };
-  }, [mintAddress, primaryPool?.poolAddress, timeframe]);
+  }, [mintAddress, primaryPoolAddress, timeframe]);
 
   if (loading) {
     return (
@@ -285,7 +293,7 @@ export function TokenDetailPage({ mintAddress, onBack }: TokenDetailPageProps) {
             </select>
           </label>
         </div>
-        {!primaryPool ? (
+        {!primaryPoolAddress ? (
           <p className="mt-4 text-sm text-slate-500">No primary pool is selected. OHLCV is not requested.</p>
         ) : ohlcvLoading ? (
           <div className="mt-4 flex items-center gap-2 text-sm text-slate-500"><span className="loading-ring" />Loading stored candles…</div>
