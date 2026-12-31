@@ -4,9 +4,9 @@ Agent Arena is a free-tier-first, paper-only Solana market-intelligence project.
 
 ## Current implementation
 
-**Phase 0 — foundation implementation is in progress.** The repository contains the npm monorepo, React/Vite dashboard, Hono Worker API, D1 schema and migrations, Drizzle D1 adapter, Workers AI binding declaration, scheduled execution recorder, application tests, and deployment scripts.
+**Phase 0 — implementation and local verification are complete on `phase-0-foundation`; production rollout is in progress.** The repository contains the npm monorepo, React/Vite dashboard, Hono Worker API, D1 schema and migrations, Drizzle D1 adapter, Workers AI binding declaration, scheduled execution recorder, application tests, and deployment scripts. The committed lockfile, clean install, lint/type checks, unit tests, local D1 checks, browser tests, and production builds have been verified locally.
 
-No GitHub Actions workflows are used. Build and deployment automation is delegated to Cloudflare's native Git integrations, which have a free tier, with Wrangler scripts available for manual operation. Cloudflare account-side resources, the npm lockfile, a clean install, and successful test/build execution still need verification before Phase 0 can be called complete.
+No GitHub Actions workflows are used. Build and deployment automation uses Cloudflare's native Git integrations, with Wrangler scripts available for manual operation. Production D1 migrations and seed, the Worker deployment, the Pages project, and public endpoint verification remain as release gates.
 
 The UI explicitly marks market ingestion, agent execution, and scoring as not implemented.
 
@@ -34,7 +34,7 @@ The UI explicitly marks market ingestion, agent execution, and scoring as not im
 
 Requirements: Node.js 22.23.4 (pinned in .nvmrc) and npm 10.9.2.
 
-1. Clone the repository and install dependencies with npm install once. This generates the npm lockfile; commit it to the repository. After it exists, use npm ci for reproducible clean installs.
+1. Clone the repository and install dependencies with `npm ci` from the committed lockfile.
 2. Copy .env.example to .env for frontend build-time settings. For Wrangler local Worker overrides, use apps/worker/.dev.vars (never commit it).
 3. Apply the local D1 migration and seed: npm run db:migrate:local, then npm run db:seed:local.
 4. Start both applications: npm run dev.
