@@ -85,3 +85,10 @@ Both Cloudflare integrations have free-plan quotas. They are separate from Worke
 - Later: optional Workers AI enrichment, never a dependency for core calculations.
 
 No paid services, Birdeye, wallet custody, signing, or trade execution are part of the Phase 0 implementation.
+
+
+## Phase 1 market-data boundary
+
+The market-data module is a vertical feature layer under `apps/worker/src/modules/market-data`. Provider clients perform HTTP only, provider schemas validate external payloads, normalizers convert them to shared domain types, quality rules mark missing/stale/conflicted values, and `MarketDataRepository` persists them through prepared D1 statements. The ingestion orchestrator coordinates stage locks and provider clients; Hono route handlers only read persisted records. Cron is the sole production ingestion trigger. React uses shared response types through `apps/web/src/lib/api.ts`.
+
+Provider state and quota counters are stored in D1, not Worker isolate memory. No market-data secrets are bundled into the frontend build.

@@ -7,6 +7,7 @@ import { DiscoverPage } from './pages/DiscoverPage.js';
 import { LeaderboardPage } from './pages/LeaderboardPage.js';
 import { NotFoundPage } from './pages/NotFoundPage.js';
 import { SystemStatusPage } from './pages/SystemStatusPage.js';
+import { TokenDetailPage } from './pages/TokenDetailPage.js';
 
 export default function App() {
   const [path, setPath] = useState(window.location.pathname);
@@ -25,7 +26,19 @@ export default function App() {
   };
 
   let page: ReactNode;
-  switch (path) {
+  const tokenMatch = path.match(/^\/tokens\/([^/]+)$/);
+  if (tokenMatch) {
+    const mintAddress = (() => {
+      try {
+        return decodeURIComponent(tokenMatch[1] ?? '');
+      } catch {
+        return '';
+      }
+    })();
+    page = mintAddress
+      ? <TokenDetailPage mintAddress={mintAddress} onBack={() => navigate('/discover')} />
+      : <NotFoundPage onHome={() => navigate('/')} />;
+  } else switch (path) {
     case '/':
       page = <DashboardPage />;
       break;
@@ -33,7 +46,7 @@ export default function App() {
       page = <AgentsPage />;
       break;
     case '/discover':
-      page = <DiscoverPage />;
+      page = <DiscoverPage onNavigate={navigate} />;
       break;
     case '/leaderboard':
       page = <LeaderboardPage />;

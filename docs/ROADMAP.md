@@ -41,31 +41,48 @@ Exit criteria: clean install, local development and both deployments work; no pa
 
 ## Phase 1 — Data ingestion
 
-- [ ] Implement DEX Screener adapter for discovery and live pair snapshots.
-- [ ] Use DEX Screener token batches (up to 30 mints per request) for bounded candidate refreshes.
-- [ ] Implement GeckoTerminal adapter for selected-pool OHLCV and historical candles.
-- [ ] Use Jupiter Price API Free for optional independent price checks.
-- [ ] Implement provider cache, deduplication, global rate limiters, retry/backoff, and stale/conflicted-data flags.
-- [ ] Persist source timestamp, received timestamp, provider, pair address, and normalized market snapshots in D1.
-- [ ] Add targeted on-chain validation only for shortlisted candidates if a free Helius allowance is available.
-- [ ] Record provider usage and failures.
-- [ ] Do not add Birdeye to the MVP.
+**Implementation status:** the implementation is in review on `phase-1-market-data` (Draft [PR #3](https://github.com/coki101/Agent-Arena/pull/3)). The branch is not production-deployed; migration `0002_market_data.sql` has not been applied to the production D1 database.
 
-Exit criteria: the dashboard/API can serve a bounded, fresh candidate list and the system records usable snapshots without exceeding free quotas.
+Implemented in code:
+- [x] DEX Screener adapter for Solana profile/boost discovery and token-pair snapshots.
+- [x] DEX Screener token batches up to 30 mints per request.
+- [x] GeckoTerminal new/trending-pool discovery and native OHLCV history for selected pools.
+- [x] Jupiter Price V3 optional independent price checks, including explicit null/unavailable observations for omitted mints.
+- [x] Provider response cache, candidate deduplication, provider/group rate budgets, cooldown, bounded retries, and stale/conflicted-data flags.
+- [x] Persist source/provider timestamps, pool identity, normalized observations, native candles and immutable market snapshots in D1.
+- [x] Freeze independent provider observations and Helius on-chain validation into shared snapshot schema version 1.0.
+- [x] Optional, bounded Helius SPL Token / Token-2022 mint validation.
+- [x] Record provider request usage, failures, rate limits and ingestion-run summaries.
+- [x] Keep Birdeye out of the free-tier MVP.
+- [x] Add read-only API routes and frontend Discover, Token Detail and Provider/System Status views.
+- [x] Remove GitHub Actions; retain Cloudflare-native Builds and local Wrangler validation.
+
+Validation and release gates still open:
+- [ ] Run clean `npm ci`, lint, TypeScript checks, unit tests and web/Worker builds on this branch.
+- [ ] Run Playwright E2E on the branch and resolve all failures.
+- [ ] Apply migrations to a local D1 database and test the complete ingestion pipeline with fixtures.
+- [ ] Run controlled low-volume live provider checks and verify current response fields, quotas, omission and retry behaviour.
+- [ ] Test staggered Cron execution, D1 writes/locks and idempotency in a non-production environment.
+- [ ] Measure Worker CPU consumption on the free tier and reduce batch sizes if any invocation approaches the 10 ms limit.
+- [ ] Review and approve the migration before applying it to production D1.
+- [ ] Deploy the Worker/Pages branch only after explicit production approval.
+
+**Exit criteria:** all local, D1-fixture, provider-contract and non-production Cron checks pass; the bounded data API returns traceable observations and shared snapshots without exceeding free-tier limits. Phase 1 is not complete until these checks are verified.
 
 ## Phase 2 — Five deterministic agents
 
-Implement one shared input/output contract and independent strategy modules.
+**Implementation status:** implemented on `phase-1-market-data`. All five versioned strategies consume the same frozen Phase 1 snapshot and persist one immutable signal per agent/snapshot. Outputs are signals, not price forecasts or trade instructions.
 
-- [ ] SCOUT: candidate discovery and activity acceleration.
-- [ ] ORACLE: trend/volatility/mean-reversion features.
-- [ ] SENTINEL: liquidity, concentration, and data-quality risk.
-- [ ] MOMENTUM: price/volume/transaction acceleration.
-- [ ] CONTRARIAN: contradiction checks, missing evidence, and confidence reduction.
-- [ ] Add unit tests with fixed fixtures.
-- [ ] Version each strategy.
+- [x] SCOUT: short-window volume acceleration and buy-side activity.
+- [x] ORACLE: multi-horizon trend and mean-reversion checks.
+- [x] SENTINEL: liquidity, valuation stretch, and data-quality risk checks.
+- [x] MOMENTUM: short-term price, volume, and transaction acceleration.
+- [x] CONTRARIAN: overextension, reversal, and provider disagreement checks.
+- [x] Persist deterministic scores, confidence, reason codes, snapshot identity, and strategy version in D1.
+- [x] Expose latest signal per agent and token-specific signal history through read-only API routes.
+- [x] Display the latest signal and rationale on the Agents page.
 
-Exit criteria: all five agents can process the same frozen snapshot and return validated, reproducible signals.
+Exit criteria: all five agents process the same immutable input, persist versioned and explainable outputs, and expose them through the app. Prediction horizons, immutable forecasts, and outcome scoring remain Phase 3.
 
 ## Phase 3 — Prediction and evaluation engine
 
@@ -112,3 +129,9 @@ Exit criteria: LLM enriches the product but cannot block ingestion, deterministi
 - [ ] Publish paper-only disclaimer.
 
 Exit criteria: stable free-tier operation with visible freshness, failures, and quota usage.
+
+## Phase 1 gates
+
+- [ ] Complete Phase 1 local D1 migration verification and the fixture-driven full pipeline test.
+- [ ] Complete Phase 1 provider connectivity checks and browser E2E tests.
+- [ ] Deploy Phase 1 only after PR review and approval; apply migration `0002_market_data.sql` to production D1.

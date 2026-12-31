@@ -55,7 +55,26 @@ const assert = (condition, message) => {
   if (!condition) throw new Error(message);
 };
 
-const expectedTables = ['agents', 'system_events', 'system_metadata'];
+const expectedTables = [
+  'agents',
+  'api_rate_limits',
+  'ingestion_locks',
+  'ingestion_runs',
+  'market_observations',
+  'market_snapshots',
+  'ohlcv_candles',
+  'pools',
+  'price_discrepancies',
+  'provider_cache',
+  'provider_health',
+  'provider_token_status',
+  'provider_usage',
+  'system_events',
+  'system_metadata',
+  'token_pools',
+  'token_sources',
+  'tokens',
+];
 const expectedAgents = ['SCOUT', 'ORACLE', 'SENTINEL', 'MOMENTUM', 'CONTRARIAN'];
 const allowedStatuses = ['pending', 'active', 'disabled'];
 let originalScoutStatus;
@@ -71,13 +90,37 @@ const restoreScoutStatus = () => {
 
 try {
   const tables = query(
-    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'd1_migrations' ORDER BY name;",
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'd1_migrations' AND substr(name, 1, 4) <> '_cf_' ORDER BY name;",
   ).map((row) => row.name);
 
   assert(
     JSON.stringify(tables) === JSON.stringify(expectedTables),
     'Unexpected D1 tables. Expected: ' + expectedTables.join(', ') + '; received: ' + tables.join(', '),
   );
+
+  const appliedMigrations = query('SELECT name FROM d1_migrations ORDER BY name;')
+    .map((row) => row.name);
+  for (const migration of ['0001_initial_schema.sql', '0002_market_data.sql']) {
+    assert(appliedMigrations.includes(migration), 'Missing applied migration ' + migration + '.');
+  }
+
+  const requiredIndexes = [
+    ['tokens', 'tokens_last_seen_idx'],
+    ['pools', 'pools_base_mint_idx'],
+    ['market_observations', 'market_observations_mint_fetched_idx'],
+    ['market_observations', 'market_observations_idempotent_idx'],
+    ['market_snapshots', 'market_snapshots_run_token_idx'],
+    ['ohlcv_candles', 'ohlcv_pool_time_idx'],
+    ['provider_cache', 'provider_cache_expiry_idx'],
+    ['api_rate_limits', 'api_rate_limits_bucket_idx'],
+  ];
+  for (const [table, indexName] of requiredIndexes) {
+    const indexes = query("PRAGMA index_list('" + table + "');");
+    assert(
+      indexes.some((index) => index.name === indexName),
+      'Missing required index ' + indexName + ' on table ' + table + '.',
+    );
+  }
 
   const agents = query('SELECT id, status FROM agents ORDER BY id;');
   const actualIds = agents.map((agent) => agent.id).sort();
@@ -107,7 +150,7 @@ try {
   restoreScoutStatus();
 
   process.stdout.write(
-    'D1 local verification passed: 3 tables, 5 unique agents, basic query, idempotent seed.\n',
+    'D1 local verification passed: 18 application tables, 2 migrations, required indexes, 5 unique agents, basic query, idempotent seed.\n',
   );
 } catch (error) {
   try {

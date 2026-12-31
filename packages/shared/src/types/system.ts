@@ -1,3 +1,5 @@
+import type { MarketDataSystemSummary } from '../market-data/types.js';
+
 export type ComponentStatus = 'healthy' | 'degraded' | 'unavailable';
 
 export interface SystemComponentStatus {
@@ -15,4 +17,5 @@ export interface SystemStatus {
   };
   environment: string;
   lastCheckedAt: string;
+  marketData?: MarketDataSystemSummary;
 }

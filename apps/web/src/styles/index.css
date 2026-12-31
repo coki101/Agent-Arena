@@ -92,7 +92,8 @@ button { font: inherit; }
 .status-healthy, .status-active { border-color: rgba(52,211,153,.19); color: #6ee7b7; background: rgba(16,185,129,.06); }
 .status-degraded { border-color: rgba(251,191,36,.2); color: #fcd34d; background: rgba(245,158,11,.06); }
 .status-unavailable, .status-disabled { border-color: rgba(248,113,113,.2); color: #fca5a5; background: rgba(239,68,68,.055); }
-.status-pending { border-color: rgba(148,163,184,.12); color: #94a3b8; background: rgba(148,163,184,.04); }
+.status-pending, .status-unknown { border-color: rgba(148,163,184,.12); color: #94a3b8; background: rgba(148,163,184,.04); }
+.status-rate-limited, .status-missing-credentials { border-color: rgba(251,191,36,.2); color: #fcd34d; background: rgba(245,158,11,.06); }
 .agent-index {
   display: grid; width: 29px; height: 29px; flex-shrink: 0; place-items: center; border: 1px solid rgba(148,163,184,.12);
   border-radius: 7px; background: rgba(15,23,42,.8); color: #64748b; font-family: ui-monospace, monospace; font-size: 10px;

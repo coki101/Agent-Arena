@@ -125,3 +125,50 @@ describe('Agent Arena API', () => {
     expect(response.headers.get('access-control-allow-origin')).not.toBe('https://untrusted.example');
   });
 });
+
+
+describe('Market snapshot history API', () => {
+  it('returns paginated snapshots using the documented response contract', async () => {
+    const snapshotRow = {
+      id: 'snapshot-001',
+      pool_address: '58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2',
+      captured_at: '2026-12-31T10:00:00.000Z',
+      snapshot_schema_version: '1.0',
+      market_json: JSON.stringify({ token: { mintAddress: 'DezXAZ8z7PnrnRJjz3wXBoRgixCaZz8wY6rKjZn3HCzX' }, pool: null, market: { priceUsd: 0.001 } }),
+      provenance_json: JSON.stringify({ provider: 'dexscreener', fetchedAt: '2026-12-31T09:59:59.000Z' }),
+      source_observations_json: '[]',
+      onchain_validation_json: null,
+      quality_status: 'valid',
+      quality_flags_json: '[]',
+    };
+    const database = {
+      prepare: vi.fn((sql: string) => {
+        const statement = {
+          bind: vi.fn(() => statement),
+          first: vi.fn(async () => sql.includes('COUNT(*)') ? { count: 1 } : { request_count: 1 }),
+          all: vi.fn(async () => ({ results: [snapshotRow] })),
+        };
+        return statement;
+      }),
+    } as unknown as D1Database;
+    const env = { ...createEnv(), DB: database };
+    const response = await app.request(
+      '/api/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCaZz8wY6rKjZn3HCzX/snapshots?limit=5&offset=0',
+      {},
+      env,
+    );
+    const body = await response.json() as ApiSuccess<{
+      items: Array<{ id: string; schemaVersion: string; qualityStatus: string }>;
+      pagination: { limit: number; offset: number; total: number; hasMore: boolean };
+    }>;
+
+    expect(response.status).toBe(200);
+    expect(body.data.items).toHaveLength(1);
+    expect(body.data.items[0]).toMatchObject({
+      id: 'snapshot-001',
+      schemaVersion: '1.0',
+      qualityStatus: 'valid',
+    });
+    expect(body.data.pagination).toEqual({ limit: 5, offset: 0, total: 1, hasMore: false });
+  });
+});
