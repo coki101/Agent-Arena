@@ -13,11 +13,11 @@ const request = async <T>(path: string): Promise<T> => {
   return payload.data;
 };
 export interface TokenListQuery { limit?: number; offset?: number; sort?: 'last_seen' | 'liquidity' | 'volume'; order?: 'asc' | 'desc'; status?: 'unverified' | 'valid' | 'invalid' | 'unavailable'; search?: string; }
-export const getSystemStatus = (): Promise<SystemStatus> => request('/api/system/status');
-export const getAgents = (): Promise<Agent[]> => request('/api/agents');
-export const getLatestAgentSignals = (): Promise<AgentSignal[]> => request('/api/agents/signals/latest');
-export const getTokenAgentSignals = (mintAddress: string, limit = 25): Promise<AgentSignal[]> => request(`/api/tokens/${encodeURIComponent(mintAddress)}/signals?limit=${limit}`);
-export const getDataProviders = (): Promise<MarketDataProvidersOverview> => request('/api/data/providers');
+export const getSystemStatus = (): Promise<SystemStatus> => request<SystemStatus>('/api/system/status');
+export const getAgents = (): Promise<Agent[]> => request<Agent[]>('/api/agents');
+export const getLatestAgentSignals = (): Promise<AgentSignal[]> => request<AgentSignal[]>('/api/agents/signals/latest');
+export const getTokenAgentSignals = (mintAddress: string, limit = 25): Promise<AgentSignal[]> => request<AgentSignal[]>(`/api/tokens/${encodeURIComponent(mintAddress)}/signals?limit=${limit}`);
+export const getDataProviders = (): Promise<MarketDataProvidersOverview> => request<MarketDataProvidersOverview>('/api/data/providers');
 export const getTokens = (query: TokenListQuery = {}): Promise<PaginatedResult<TokenListItem>> => {
   const params = new URLSearchParams();
   if (query.limit !== undefined) params.set('limit', String(query.limit));
@@ -26,21 +26,21 @@ export const getTokens = (query: TokenListQuery = {}): Promise<PaginatedResult<T
   if (query.order) params.set('order', query.order);
   if (query.status) params.set('status', query.status);
   if (query.search) params.set('search', query.search);
-  return request(`/api/tokens${params.size ? `?${params}` : ''}`);
+  return request<PaginatedResult<TokenListItem>>(`/api/tokens${params.size ? `?${params}` : ''}`);
 };
-export const getToken = (mintAddress: string): Promise<TokenDetailWithSnapshot> => request(`/api/tokens/${encodeURIComponent(mintAddress)}`);
+export const getToken = (mintAddress: string): Promise<TokenDetailWithSnapshot> => request<TokenDetailWithSnapshot>(`/api/tokens/${encodeURIComponent(mintAddress)}`);
 export const getTokenSnapshots = (mintAddress: string, query: { limit?: number; offset?: number } = {}): Promise<PaginatedResult<StoredMarketSnapshot>> => {
   const params = new URLSearchParams();
   if (query.limit !== undefined) params.set('limit', String(query.limit));
   if (query.offset !== undefined) params.set('offset', String(query.offset));
-  return request(`/api/tokens/${encodeURIComponent(mintAddress)}/snapshots${params.size ? `?${params}` : ''}`);
+  return request<PaginatedResult<StoredMarketSnapshot>>(`/api/tokens/${encodeURIComponent(mintAddress)}/snapshots${params.size ? `?${params}` : ''}`);
 };
 export const getTokenObservations = (mintAddress: string, query: { limit?: number; offset?: number; provider?: string } = {}): Promise<PaginatedResult<MarketObservationRecord>> => {
   const params = new URLSearchParams();
   if (query.limit !== undefined) params.set('limit', String(query.limit));
   if (query.offset !== undefined) params.set('offset', String(query.offset));
   if (query.provider) params.set('provider', query.provider);
-  return request(`/api/tokens/${encodeURIComponent(mintAddress)}/observations${params.size ? `?${params}` : ''}`);
+  return request<PaginatedResult<MarketObservationRecord>>(`/api/tokens/${encodeURIComponent(mintAddress)}/observations${params.size ? `?${params}` : ''}`);
 };
 export const getPoolOhlcv = (poolAddress: string, query: { mint?: string; timeframe?: string; limit?: number; before?: number } = {}): Promise<{ poolAddress: string; mintAddress: string; timeframe: string; items: OhlcvCandle[]; pagination: { limit: number; before: number | null; hasMore: boolean } }> => {
   const params = new URLSearchParams();
@@ -48,7 +48,7 @@ export const getPoolOhlcv = (poolAddress: string, query: { mint?: string; timefr
   if (query.timeframe) params.set('timeframe', query.timeframe);
   if (query.limit !== undefined) params.set('limit', String(query.limit));
   if (query.before !== undefined) params.set('before', String(query.before));
-  return request(`/api/pools/${encodeURIComponent(poolAddress)}/ohlcv${params.size ? `?${params}` : ''}`);
+  return request<{ poolAddress: string; mintAddress: string; timeframe: string; items: OhlcvCandle[]; pagination: { limit: number; before: number | null; hasMore: boolean } }>(`/api/pools/${encodeURIComponent(poolAddress)}/ohlcv${params.size ? `?${params}` : ''}`);
 };
 export interface SimulationAsset {
   mintAddress: string; poolAddress: string; name: string; symbol: string;
