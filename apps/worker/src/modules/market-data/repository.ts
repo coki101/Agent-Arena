@@ -570,9 +570,9 @@ export class MarketDataRepository {
         return item;
       });
 
-    const latest = [...fetchedObservations].sort((a, b) =>
-      Date.parse(b.fetchedAt) - Date.parse(a.fetchedAt)
-    )[0];
+    const latest = [...fetchedObservations]
+      .filter((item) => item.liquidityUsd !== null)
+      .sort((a, b) => Date.parse(b.fetchedAt) - Date.parse(a.fetchedAt))[0];
 
     return {
       pool: {

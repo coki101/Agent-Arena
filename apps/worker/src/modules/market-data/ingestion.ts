@@ -318,12 +318,10 @@ export const runMarketDataIngestion = async (
     );
     const persistedPrimaryPools = persistedPrimaryData.flatMap((item) => item ? [item.pool] : []);
     const selectionPoolMap = new Map<string, NormalizedPool>();
-    for (const pool of [...persistedPrimaryPools, ...pools]) {
-      const current = selectionPoolMap.get(pool.address);
-      if (!current || (pool.liquidityUsd !== null && (current.liquidityUsd === null || pool.liquidityUsd >= current.liquidityUsd))) {
-        selectionPoolMap.set(pool.address, pool);
-      }
-    }
+    for (const pool of persistedPrimaryPools) selectionPoolMap.set(pool.address, pool);
+    // Current feed metadata wins even when liquidity has fallen since the last run.
+    // Keeping a larger old value would make stale liquidity look like current depth.
+    for (const pool of pools) selectionPoolMap.set(pool.address, pool);
     const selectionPools = [...selectionPoolMap.values()];
 
     const selectionObservationMap = new Map<string, NormalizedObservation>();
