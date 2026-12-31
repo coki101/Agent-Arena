@@ -637,6 +637,7 @@ describe('Discover primary-pool market observation selection', () => {
     expect(listSql).toContain('o.pool_address = tp.pool_address');
     expect(listSql).toContain("o.provider IN ('dexscreener', 'geckoterminal')");
     expect(listSql).toContain("o.quality_status IN ('invalid', 'unavailable', 'stale')");
+    expect(listSql).toContain("datetime(o.fetched_at) >= datetime('now', '-15 minutes')");
     expect(listSql).toContain("json_extract(o.volume_json, '$.h24') IS NOT NULL");
     expect(result.items[0]).toMatchObject({
       mintAddress: MINT,
