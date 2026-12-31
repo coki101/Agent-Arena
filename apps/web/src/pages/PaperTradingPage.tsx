@@ -85,7 +85,7 @@ export function PaperTradingPage() {
   }, [scenario, seed]);
 
   const prices = useMemo(
-    () => new Map((market?.assets ?? []).map((asset) => [asset.mintAddress, asset.priceUsd])),
+    () => new Map((market?.assets ?? []).map((asset) => [asset.mintAddress, asset.priceUsd] as const)),
     [market],
   );
   const marked = useMemo(() => (portfolio?.positions ?? []).map((position) => {
