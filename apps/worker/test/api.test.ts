@@ -127,6 +127,48 @@ describe('Agent Arena API', () => {
 });
 
 
+describe('Deterministic market simulation API', () => {
+  it('returns explicitly labelled, repeatable synthetic scenarios without database or network access', async () => {
+    const env = createEnv();
+    const first = await app.request('/api/simulation/market?scenario=bull&seed=77&points=12', {}, env);
+    const second = await app.request('/api/simulation/market?scenario=bull&seed=77&points=12', {}, env);
+    const firstBody = await first.json() as ApiSuccess<{
+      source: string; isSimulated: boolean; scenario: string; assets: Array<{ candles: unknown[]; priceUsd: number }>;
+    }>;
+    const secondBody = await second.json() as ApiSuccess<typeof firstBody.data>;
+
+    expect(first.status).toBe(200);
+    expect(firstBody.data.source).toBe('agent-arena-simulator');
+    expect(firstBody.data.isSimulated).toBe(true);
+    expect(firstBody.data.scenario).toBe('bull');
+    expect(firstBody.data.assets).toHaveLength(3);
+    expect(firstBody.data.assets[0]?.candles).toHaveLength(12);
+    expect(firstBody.data.assets.map((asset) => asset.priceUsd)).toEqual(
+      secondBody.data.assets.map((asset) => asset.priceUsd),
+    );
+    expect(env.DB.prepare).not.toHaveBeenCalled();
+  });
+
+  it('runs all five deterministic strategies against each synthetic asset', async () => {
+    const env = createEnv();
+    const response = await app.request('/api/simulation/agents?scenario=bear&seed=9&points=24', {}, env);
+    const body = await response.json() as ApiSuccess<{
+      source: string; isSimulated: boolean; signals: Array<{ agentId: string; action: string; qualityFlags: string[] }>;
+    }>;
+    expect(response.status).toBe(200);
+    expect(body.data.isSimulated).toBe(true);
+    expect(body.data.signals).toHaveLength(15);
+    expect(new Set(body.data.signals.map((signal) => signal.agentId)).size).toBe(5);
+    expect(body.data.signals.every((signal) => signal.qualityFlags.includes('SIMULATED_DATA'))).toBe(true);
+    expect(env.DB.prepare).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid simulation parameters', async () => {
+    const response = await app.request('/api/simulation/market?scenario=moon&points=1000', {}, createEnv());
+    expect(response.status).toBe(400);
+  });
+});
+
 describe('Market snapshot history API', () => {
   it('returns paginated snapshots using the documented response contract', async () => {
     const snapshotRow = {

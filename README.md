@@ -8,7 +8,7 @@ Agent Arena is a free-tier-first, paper-only Solana market-intelligence project.
 
 Phase 0 build and deployment automation uses Cloudflare's native Git integrations, with Wrangler scripts available for manual operation. Phase 1 market-data ingestion and Phase 2 deterministic agent execution are developed together on the release branch. The release uses Cloudflare-native Builds and Pages deployments; it does not depend on GitHub Actions runners. Production D1 migrations and seed have been applied and the Worker has been deployed to `https://agent-arena.agent-arena.workers.dev`. The Pages project `agent-arena-web` is live at `https://agent-arena-web.pages.dev`, using `VITE_API_BASE_URL=https://agent-arena.agent-arena.workers.dev`. The production smoke test was executed from macOS on 31 Dec 2026: 7/7 checks passed, covering API health, D1 health, system status, the five-agent catalogue, version, allowed Pages-origin CORS, and rejection of an unlisted origin. The first scheduled Cron execution and a manual browser check of the published site remain post-deployment checks.
 
-The production deployment on `phase-0-foundation` remains the Phase 0 baseline. Phase 1 market-data ingestion is implemented in review branch `phase-1-market-data` (Draft PR #3), but has not been migrated or deployed to production. Phase 2 implements five deterministic strategies that evaluate the same frozen market snapshots and persist auditable signals. Prediction publication and scoring remain Phase 3.
+The production deployment on `phase-0-foundation` remains the Phase 0 baseline. Phase 1 market-data ingestion and deterministic agents were merged through PR #3. The synthetic simulation API is now being developed on `phase-1-market-data`; external-provider ingestion is paused pending completion of the simulation-first product. Phase 2 implements five deterministic strategies that evaluate the same frozen market snapshots and persist auditable signals. Prediction publication and scoring remain Phase 3.
 
 
 ## Phase 1 — Market data ingestion (Draft PR #3)
@@ -60,6 +60,8 @@ Detailed steps are in docs/DEVELOPMENT.md.
 - GET /api/agents/signals/latest
 - GET /api/tokens/:mint/signals?limit=25
 - GET /api/version
+- GET /api/simulation/market?scenario=bull|bear|volatile|sideways&seed=42&points=48 — synthetic market feed, explicitly labelled as simulated.
+- GET /api/simulation/agents?scenario=bull|bear|volatile|sideways&seed=42&points=48 — runs the five deterministic strategies against synthetic snapshots without external API calls or D1 writes.
 
 Phase 1 draft routes (available only after the Phase 1 branch is deployed):
 - GET /api/data/providers

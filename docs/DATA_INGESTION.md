@@ -68,3 +68,15 @@ Use `GET /api/data/providers` and `GET /api/data/ingestion-runs` to inspect oper
 Each frozen snapshot carries a `snapshot_schema_version` (currently `1.0`). Consumers should branch on this version rather than assuming later schema additions are backwards-compatible.
 
 The scheduled provider stages merge their current pool feed with the previously selected primary pool and its latest persisted DEX Screener/GeckoTerminal observations. Current non-null provider metrics take precedence; omitted optional metrics may fall back only to a still-fresh persisted observation. Observations older than 15 minutes are marked stale and cannot qualify a pool as primary.
+
+
+## Simulation-first development mode
+
+The simulation API is available at:
+
+- `GET /api/simulation/market` — deterministic synthetic assets, normalized market metrics and OHLC candles.
+- `GET /api/simulation/agents` — executes all five deterministic strategies against the same generated market snapshots and returns their signals.
+
+Supported scenarios are `bull`, `bear`, `volatile` and `sideways`. The `seed` parameter makes the generated market path repeatable; `points` controls history length. Responses include `isSimulated: true` and a disclaimer. Synthetic mint and pool addresses are fixtures only; they must never be treated as real on-chain assets or used to claim live performance.
+
+External provider ingestion is disabled by default during this stage. No DEX Screener, GeckoTerminal, Jupiter or Helius request should be made by scheduled ingestion until the simulator is wired into the shared ingestion/agent/evaluation pipeline and the real-provider mode is explicitly re-enabled. The daily Cron is retained only for maintenance/retention cleanup.
