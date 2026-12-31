@@ -63,3 +63,6 @@ These are deliberately small for a free-plan deployment. They are configuration 
 A failed request updates provider health and increments usage errors. 429 pauses future requests until cooldown expiry. The last valid cache entry may still be returned with quality `stale`. The next scheduled stage retries after cooldown without blocking the other providers. A skipped lock or disabled stage is reflected as a skipped ingestion run, not a fabricated success observation.
 
 Use `GET /api/data/providers` and `GET /api/data/ingestion-runs` to inspect operation. Do not manually trigger external provider calls from the public frontend.
+
+
+Each frozen snapshot carries a `snapshot_schema_version` (currently `1.0`). Consumers should branch on this version rather than assuming later schema additions are backwards-compatible.

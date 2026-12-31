@@ -159,6 +159,7 @@ export function TokenDetailPage({ mintAddress, onBack }: TokenDetailPageProps) {
                 <div><dt className="text-slate-500">Selected display source</dt><dd className="mt-1 text-slate-200">{snapshot.provenance.provider}</dd></div>
                 <div><dt className="text-slate-500">Primary pool</dt><dd className="mt-1 font-mono text-slate-200">{shortAddress(snapshot.poolAddress)}</dd></div>
                 <div><dt className="text-slate-500">Captured at</dt><dd className="mt-1 text-slate-200">{dateLabel(snapshot.capturedAt)}</dd></div>
+                <div><dt className="text-slate-500">Snapshot schema</dt><dd className="mt-1 font-mono text-slate-200">{snapshot.schemaVersion}</dd></div>
                 <div><dt className="text-slate-500">Block ID</dt><dd className="mt-1 text-slate-200">{snapshot.provenance.blockId ?? 'Not reported'}</dd></div>
                 <div className="col-span-2"><dt className="text-slate-500">Quality</dt><dd className="mt-1 flex flex-wrap items-center gap-2"><StatusPill status={snapshot.qualityStatus === 'valid' ? 'healthy' : snapshot.qualityStatus === 'conflicted' || snapshot.qualityStatus === 'invalid' ? 'unavailable' : 'degraded'} />{snapshot.qualityFlags.length ? snapshot.qualityFlags.join(', ') : 'No quality flags reported'}</dd></div>
               </dl>

@@ -561,20 +561,21 @@ export class MarketDataRepository {
 
   async getLatestSnapshot(mintAddress: string): Promise<Record<string, unknown> | null> {
     const row = await this.db.prepare(`
-      SELECT id, pool_address, captured_at, market_json, provenance_json,
+      SELECT id, pool_address, captured_at, snapshot_schema_version, market_json, provenance_json,
         source_observations_json, onchain_validation_json, quality_status, quality_flags_json
       FROM market_snapshots
       WHERE mint_address = ?
       ORDER BY captured_at DESC, id DESC
       LIMIT 1
     `).bind(mintAddress).first<{
-      id: string; pool_address: string | null; captured_at: string; market_json: string;
-      provenance_json: string; source_observations_json: string;
+      id: string; pool_address: string | null; captured_at: string; snapshot_schema_version: string;
+      market_json: string; provenance_json: string; source_observations_json: string;
       onchain_validation_json: string | null; quality_status: string; quality_flags_json: string;
     }>();
     if (!row) return null;
     return {
       id: row.id,
+      schemaVersion: row.snapshot_schema_version,
       poolAddress: row.pool_address,
       capturedAt: row.captured_at,
       market: safeJson(row.market_json, {}),
@@ -857,9 +858,10 @@ export class MarketDataRepository {
   }): Promise<void> {
     await this.db.prepare(`
       INSERT INTO market_snapshots (
-        id, ingestion_run_id, mint_address, pool_address, captured_at, market_json, provenance_json,
-        source_observations_json, onchain_validation_json, quality_status, quality_flags_json
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        id, ingestion_run_id, mint_address, pool_address, captured_at, snapshot_schema_version,
+        market_json, provenance_json, source_observations_json, onchain_validation_json,
+        quality_status, quality_flags_json
+      ) VALUES (?, ?, ?, ?, ?, '1.0', ?, ?, ?, ?, ?, ?)
       ON CONFLICT(ingestion_run_id, mint_address) DO NOTHING
     `).bind(
       input.id,
