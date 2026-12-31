@@ -1,94 +1,108 @@
-# Architecture
+# Agent Arena — Hybrid Intelligence Platform
 
-## Phase 0 runtime topology
+## Product definition
+Agent Arena is a Solana market-intelligence and autonomous-agent evaluation platform. It combines:
+- **Market intelligence:** discover assets, preserve source evidence, normalize observations and publish quality-aware snapshots.
+- **Agent arena:** run independent, deterministic and versioned strategies against the same immutable snapshot.
+- **Performance intelligence:** create immutable directional predictions, evaluate them after fixed horizons and rank agents only from observed outcomes.
+- **AI enrichment (later):** add contextual summaries and research assistance. AI does not control core scores, predictions or evaluations.
 
-The foundation has two deployables and one database:
+The operating model is free-first. The MVP must work without paid data providers, paid databases, wallet custody, token issuance or trade execution. Optional paid tiers may later offer higher refresh rates, longer history, exports or research workflows only after demand is validated.
 
-1. Cloudflare Pages serves the static React/Vite application in apps/web.
-2. Cloudflare Workers runs the Hono API and scheduled handler in apps/worker.
-3. Cloudflare D1 stores system metadata, the agent catalogue, and system events.
+## Runtime topology
+```text
+Solana ecosystem / public data providers
+        |
+        v
+Provider adapters -> validation -> normalization -> provenance & quality
+        |                                      |
+        v                                      v
+D1 provider cache, budgets, health       immutable market snapshots
+                                               |
+                                               v
+                                      deterministic Agent Runtime
+                                               |
+                                      immutable agent signals
+                                               |
+                                               v
+                                    Prediction & Evaluation Engine
+                                               |
+                                      leaderboard / performance API
+                                               |
+                                               v
+Cloudflare Pages (React + Vite) <----> Cloudflare Worker (Hono API)
+                                               |
+                         optional Workers AI enrichment (non-critical)
+```
 
-The frontend uses VITE_API_BASE_URL for the Worker origin. In local development Vite proxies /api to the Wrangler server. In production the Pages build must receive the Worker URL as a build-time variable.
+## Technology decisions
+| Layer | Decision | Reason |
+|---|---|---|
+| Web | React + Vite + TypeScript + Pages | Existing app; static hosting and fast iteration |
+| API/runtime | Cloudflare Workers + Hono | Existing deployable and edge API |
+| Database | D1 + additive SQL migrations | Relational entities, immutable evidence, simple operations |
+| Contracts | TypeScript + Zod | Shared API and domain validation |
+| Agents | Deterministic TypeScript strategies | Reproducible, cheap, explainable decisions |
+| AI | Workers AI, optional later | Contextual enrichment only; not a dependency for core operation |
+| Async processing | Cron now; Queues only when job volume/retries justify it | Avoid introducing infrastructure before it solves a real bottleneck |
+| Object storage | R2 only when raw payload/history volume justifies it | D1 remains source of truth for relational records |
+| Coordination | Existing D1 locks; Durable Objects only if contention becomes real | Avoid premature distributed state |
 
-## Monorepo boundaries
+This is a **modular monolith**, not a microservice fleet. Keep domain boundaries in the Worker deployment to avoid network hops, duplicated infrastructure and operational overhead.
 
-~~~text
+## Domain boundaries
+```text
 apps/
-  web/                 React + Vite dashboard
-  worker/              Hono API, D1, scheduler
+  web/src/
+    pages/                  dashboard, discovery, token detail, agents, leaderboard, system
+    features/               market, agent activity, performance
+    components/
+  worker/src/
+    api/                    Hono routes and middleware
+    modules/
+      market-data/
+        providers/          HTTP adapters
+        normalization/      provider payload -> domain types
+        quality/            freshness, conflicts, usability
+        ingestion/          bounded orchestration
+        repository/         D1 persistence
+      agents/
+        strategies/         deterministic strategy implementations
+        engine.ts           common snapshot -> five signals
+        repository.ts
+      evaluation/
+        engine.ts           immutable predictions and scoring rules
+        repository.ts       persistence, matured evaluation, leaderboard
+      enrichment/           optional Workers AI tasks (later)
+    scheduler/              cron orchestration
 packages/
-  shared/              types, zod schemas, static catalogue
-migrations/            Wrangler-compatible top-level SQL files
-scripts/               migration, database verification, deploy utilities
-docs/                  architecture, development, deployment, environment
-~~~
+  shared/                   API contracts, schemas and public domain types
+migrations/                 additive D1 migrations
+scripts/                    checks and operational scripts
+docs/
+```
 
-The shared package contains five initial agent definitions and the types/schemas used by the API and frontend. It does not contain strategy execution.
+## Data and correctness invariants
+1. Provider payloads are untrusted until validated.
+2. Missing metrics remain `null`; never coerce missing values to zero.
+3. Every observation retains provider, source timestamp, fetch timestamp and quality flags.
+4. Snapshots are immutable and include provenance.
+5. Every agent receives the exact same snapshot ID and schema version.
+6. Signals and predictions are immutable and idempotent.
+7. Only bullish/bearish signals with valid or partial quality and a positive reference price create predictions. Neutral/abstain signals do not enter directional accuracy.
+8. Evaluations use a market snapshot captured at or after the target horizon, never a snapshot from before the target time. If no valid future observation arrives within the tolerance window, the result is marked unavailable rather than fabricated.
+9. Leaderboard accuracy excludes flat and unavailable results from its directional denominator. Always display sample size and horizon.
+10. No wallet custody, auto-trading or token launch is part of the MVP.
 
-## Worker API
+## Evaluation methodology
+Initial horizons: 5m, 15m, 1h and 4h. A prediction stores its reference price, direction, strategy version, source snapshot and target time. Evaluation selects the closest valid/partial snapshot in the post-target tolerance window. Directional accuracy is correct / (correct + incorrect); flat outcomes and unavailable data are reported separately. Later, add fees/slippage-adjusted returns, max drawdown and risk-adjusted metrics only when the data volume supports them. Avoid look-ahead bias and do not claim a strategy is profitable from a small sample.
 
-The Hono application mounts API routes under /api:
+## Phased delivery
+- **Core platform (now):** immutable signals, prediction ledger, scheduled evaluation, leaderboard API and UI.
+- **Data reliability:** provider backoff/circuit breakers, alternative discovery feeds, cache strategy and operational observability.
+- **Product UX:** token discovery, token detail, agent explanations, historical performance and system health.
+- **AI enrichment:** optional summaries/classification after deterministic data quality is proven.
+- **Monetization:** validate demand before adding paid refresh tiers, longer history or exports.
 
-- api/routes/health.ts: API and D1 checks.
-- api/routes/system.ts: aggregate infrastructure state.
-- api/routes/agents.ts: static agent catalogue.
-- api/routes/version.ts: application version.
-- api/middleware: request logging, CORS, error handling, and best-effort public request limiting.
-- services/database-health.ts: prepared D1 health query.
-- database: Drizzle schema and D1 client.
-- scheduler: scheduled execution recorder.
-
-All successful and failed responses follow a common JSON envelope with metadata and a request ID. Internal errors are logged in structured form; stack traces are not returned to clients.
-
-The request limiter currently uses in-memory counters scoped to a Worker isolate. It is a basic abuse-control layer, not a globally consistent quota or a replacement for Cloudflare edge security controls.
-
-## D1 model
-
-The first migration creates only the three Phase 0 tables:
-
-- system_metadata: key/value system state, including the last scheduled run.
-- agents: five catalogue entries and their initial pending state.
-- system_events: operational events.
-
-Indexes and constraints are defined in the SQL migration. The separate seed uses ON CONFLICT DO NOTHING, so re-running it does not overwrite status or strategy-version values. There are no foreign keys because these initial tables do not yet have relational dependencies.
-
-Drizzle ORM uses the native drizzle-orm/d1 adapter for runtime queries. Wrangler's native SQL migration runner remains the source of truth for applying top-level migration files. The seed is deliberately stored in scripts/, not migrations/, so Wrangler does not treat it as a migration.
-
-## Workers AI and scheduler
-
-Wrangler declares an AI binding. The API reports whether that binding exists; it does not invoke a model or claim inference availability. The application remains operational when the binding is not configured.
-
-The daily Cron Trigger invokes scheduled(). Its only task is to insert an idempotent scheduler event and update last_scheduler_execution_at. The scheduled timestamp forms part of the unique event key. It does not fetch external data, run agents, create predictions, or call Workers AI.
-
-## Frontend
-
-The web app is a responsive dark research console with five routes: Dashboard, Agents, Discover, Leaderboard, and System Status. The dashboard polls /api/system/status every 30 seconds. Discover and Leaderboard are explicit empty states until their future data pipelines exist.
-
-The small client-side router uses the History API and keeps Pages hosting static; Pages fallback serves index.html for SPA paths.
-
-## Build and deployment
-
-The project does not use GitHub Actions. Cloudflare native Git integrations are the deployment mechanism:
-
-- Pages Git integration builds apps/web/dist from the repository root.
-- Workers Builds connects the API Worker to the same repository and invokes Wrangler for deployment.
-- Wrangler scripts provide manual local checks and deployments when needed.
-
-Both Cloudflare integrations have free-plan quotas. They are separate from Workers runtime quotas and should be monitored in the Cloudflare dashboard.
-
-## Later phases (not implemented)
-
-- Phase 1: bounded provider adapters, normalized market observations, caching, rate budgets, and D1 persistence.
-- Phase 2: deterministic agent strategies running against a frozen shared input.
-- Phase 3: immutable predictions and horizon-based evaluation.
-- Phase 4: token detail, actual discovery data, and measured leaderboards.
-- Later: optional Workers AI enrichment, never a dependency for core calculations.
-
-No paid services, Birdeye, wallet custody, signing, or trade execution are part of the Phase 0 implementation.
-
-
-## Phase 1 market-data boundary
-
-The market-data module is a vertical feature layer under `apps/worker/src/modules/market-data`. Provider clients perform HTTP only, provider schemas validate external payloads, normalizers convert them to shared domain types, quality rules mark missing/stale/conflicted values, and `MarketDataRepository` persists them through prepared D1 statements. The ingestion orchestrator coordinates stage locks and provider clients; Hono route handlers only read persisted records. Cron is the sole production ingestion trigger. React uses shared response types through `apps/web/src/lib/api.ts`.
-
-Provider state and quota counters are stored in D1, not Worker isolate memory. No market-data secrets are bundled into the frontend build.
+## Explicit non-goals
+No Kubernetes, microservice fleet, external PostgreSQL, paid data API dependency, per-signal LLM calls, token of our own or automated execution in the MVP.

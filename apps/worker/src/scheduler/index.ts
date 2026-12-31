@@ -3,6 +3,7 @@ import { systemEvents, systemMetadata } from '../database/schema.js';
 import { getMarketDataConfig } from '../modules/market-data/config.js';
 import { MarketDataRepository } from '../modules/market-data/repository.js';
 import { runMarketDataIngestion } from '../modules/market-data/ingestion.js';
+import { PredictionRepository } from '../modules/evaluation/repository.js';
 import { log } from '../utils/logger.js';
 import type { WorkerEnv } from '../env.js';
 
@@ -52,6 +53,16 @@ export const scheduledHandler = async (
 
   try {
     await recordScheduledExecution(controller.scheduledTime, cron, env);
+
+    const evaluation = await new PredictionRepository(env.DB).evaluateMatured(new Date(controller.scheduledTime));
+    if (evaluation.evaluated > 0 || evaluation.unavailable > 0) {
+      log({
+        level: 'info',
+        message: 'agent predictions evaluated',
+        evaluated: evaluation.evaluated,
+        unavailable: evaluation.unavailable,
+      });
+    }
 
     const stage = cron === DEX_CRON
       ? 'dex_discovery'

@@ -11,6 +11,7 @@ import type { DiscoveryCandidate, IngestionMetrics, NormalizedObservation, Norma
 import { isValidSolanaAddress } from './normalizers/numbers.js';
 import { runAgentStrategies } from '../agents/engine.js';
 import { AgentSignalRepository } from '../agents/repository.js';
+import { PredictionRepository } from '../evaluation/repository.js';
 
 const COMMON_QUOTE_MINTS = new Set([
   'So11111111111111111111111111111111111111112',
@@ -663,6 +664,7 @@ export const runMarketDataIngestion = async (
         qualityStatus: snapshot.quality.status, qualityFlags: snapshot.quality.flags,
       });
       await new AgentSignalRepository(env.DB).save(agentSignals);
+      await new PredictionRepository(env.DB).publish(agentSignals, snapshot.market.priceUsd, capturedAt);
     }
     }
 
